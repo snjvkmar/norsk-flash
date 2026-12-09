@@ -1,5 +1,5 @@
 // Bump VERSION whenever you deploy a change so phones pick it up.
-const VERSION = "norsk-flash-v2";
+const VERSION = "norsk-flash-v3";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
