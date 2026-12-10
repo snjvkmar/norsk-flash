@@ -14,22 +14,31 @@
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--ink:#14213d;--mut:#6b7a90;--card:#fff;--line:#c3d0dd;--red:#c8102e;--green:#1f6b57;--on:#fff;--sub:#8e99a8;--glass:rgba(20,33,61,.07)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a2e;--ink:#eaf0f7;--mut:#9fb0c7;--card:#18294a;--line:#2c4570;--red:#ff6b7d;--green:#5ec9a8;--on:#0e1a2e;--sub:#a3aebd;--glass:rgba(234,240,247,.1)}}
-:root[data-theme="dark"]{--bg:#0e1a2e;--ink:#eaf0f7;--mut:#9fb0c7;--card:#18294a;--line:#2c4570;--red:#ff6b7d;--green:#5ec9a8;--on:#0e1a2e;--sub:#a3aebd;--glass:rgba(234,240,247,.1)}
+:root{--bg:#e4ebf3;--ink:#14213d;--mut:#6b7a90;--card:#fff;--line:#d3dde8;--red:#c8102e;--green:#1f6b57;--on:#fff;--sub:#8e99a8;--glass:rgba(20,33,61,.07);--shade:#14213d;--edge:rgba(20,33,61,.18);--sh1:rgba(20,33,61,.34);--sh2:rgba(20,33,61,.16)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1322;--ink:#eaf0f7;--mut:#9fb0c7;--card:#18294a;--line:#2c4570;--red:#ff6b7d;--green:#5ec9a8;--on:#0e1a2e;--sub:#a3aebd;--glass:rgba(234,240,247,.1);--shade:#000;--edge:rgba(234,240,247,.16);--sh1:rgba(0,0,0,.6);--sh2:rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--bg:#0a1322;--ink:#eaf0f7;--mut:#9fb0c7;--card:#18294a;--line:#2c4570;--red:#ff6b7d;--green:#5ec9a8;--on:#0e1a2e;--sub:#a3aebd;--glass:rgba(234,240,247,.1);--shade:#000;--edge:rgba(234,240,247,.16);--sh1:rgba(0,0,0,.6);--sh2:rgba(0,0,0,.4)}
 *,*::before,*::after{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--card)}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
 [hidden]{display:none!important}
 body{color:var(--ink);font:400 16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
-#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;background:var(--card)}
-#track{position:absolute;inset:0 0 auto 0;height:100%;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-#track.drag{transition:none}
-.card{height:100%;padding:calc(76px + env(safe-area-inset-top,0px)) 24px calc(96px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:18px;user-select:none;-webkit-user-select:none;background:var(--card)}
-.slot{position:absolute;left:0;right:0;height:100%}
-.no{font-size:clamp(34px,10.5vw,52px);font-weight:800;line-height:1.15;letter-spacing:-.02em;padding:2px 12px;overflow-wrap:anywhere}
-.en{font-size:clamp(17px,4.8vw,21px);font-weight:400;font-style:italic;color:var(--sub);padding:2px 12px}
-.end .no{font-size:32px}
-.end button{margin-top:6px}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none}
+#area{position:absolute;left:0;right:0;top:calc(70px + env(safe-area-inset-top,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+#deck{position:absolute;left:50%;top:50%;width:300px;height:420px}
+.card{position:absolute;inset:0;border-radius:26px;background:var(--card);border:1.5px solid var(--edge);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;padding:0 26px;user-select:none;-webkit-user-select:none;will-change:transform;
+transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;box-shadow:0 8px 16px -8px var(--sh1)}
+.card::before{content:"";position:absolute;inset:9px;border:1px solid var(--line);border-radius:18px;pointer-events:none}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--shade);opacity:0;pointer-events:none;transition:opacity .4s}
+.card[data-d="x"]{transition-duration:.8s,.4s,.4s;transition-timing-function:cubic-bezier(.3,.35,.35,1),ease,ease}
+.card[data-d="0"]{box-shadow:0 2px 3px var(--sh2),0 24px 40px -14px var(--sh1)}
+.card[data-d="1"]::after{opacity:.07}
+.card[data-d="2"]::after,.card[data-d="3"]::after{opacity:.14}
+.pip{position:absolute;font-size:15px;font-weight:700;line-height:1;color:var(--mut);font-variant-numeric:tabular-nums}
+.pip.tl{left:22px;top:22px}
+.pip.br{right:22px;bottom:22px;transform:rotate(180deg)}
+.no{font-size:clamp(28px,calc(var(--cw,300px)*.125),50px);font-weight:800;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+.en{font-size:clamp(16px,calc(var(--cw,300px)*.056),21px);font-weight:400;font-style:italic;color:var(--sub)}
+.end .no{font-size:clamp(24px,calc(var(--cw,300px)*.09),34px)}
+.end .btn{margin-top:8px}
 .btn{min-height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--green);color:var(--on);font:inherit;font-weight:800;cursor:pointer}
 .progress{position:fixed;left:0;right:0;top:0;height:4px;background:var(--glass);z-index:5}
 .progress i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
@@ -52,11 +61,11 @@ body{color:var(--ink);font:400 16px/1.5 "Schibsted Grotesk",system-ui,-apple-sys
 .top h2{margin:0;font-size:18px;font-weight:600}
 .blank{min-height:60vh}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){#track,.progress i{transition:none}}
+@media (prefers-reduced-motion:reduce){.card{transition-duration:.01s}.progress i{transition:none}}
 </style>
 </head>
 <body>
-<div id="stage"><div id="track"></div></div>
+<div id="stage"><div id="area"><div id="deck"></div></div></div>
 <div class="progress"><i id="bar"></i></div>
 <header class="top">
 <img class="logo" src="icon-192.png" alt="Norsk flash" width="44" height="44">
@@ -1104,60 +1113,143 @@ ved hjelp av|by means of
 overfor|towards, opposite
 fra og med|from (and including)
 til og med|even`.split("\n").map(function(l){var a=l.split("|");return{no:a[0],en:a[1]}});
-var track=document.getElementById("track"),stage=document.getElementById("stage");
-var order=[],i=0,h=0,seenHint=false;
+
 function $(id){return document.getElementById(id)}
+var stage=$("stage"),area=$("area"),deck=$("deck"),menu=$("menu"),page=$("page");
+var order=[],cards={},i=0,seenHint=false,CW=300,CH=420,VH=window.innerHeight;
+var ST=[
+  {x:0,y:0,r:0,s:1,o:1},
+  {x:5,y:15,r:-2.4,s:.962,o:1},
+  {x:-6,y:29,r:2.6,s:.924,o:1},
+  {x:-6,y:29,r:2.6,s:.924,o:0}
+];
 function shuffle(){
   order=WORDS.slice();
   for(var k=order.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=order[k];order[k]=order[j];order[j]=t}
 }
-function build(){
-  track.innerHTML="";
-  order.forEach(function(w){
-    var s=document.createElement("div");s.className="card slot";
-    var a=document.createElement("div");a.className="no";a.textContent=w.no;
-    var b=document.createElement("div");b.className="en";b.textContent=w.en;
-    s.appendChild(a);s.appendChild(b);track.appendChild(s);
-  });
-  var e=document.createElement("div");e.className="card slot end";
-  var t=document.createElement("div");t.className="no";t.textContent="Deck complete";
-  var m=document.createElement("div");m.className="en";m.textContent="You’ve seen all "+order.length+" words.";
-  var r=document.createElement("button");r.className="btn";r.textContent="Shuffle and start again";
-  r.addEventListener("click",function(){shuffle();build();i=0;go(0)});
-  e.appendChild(t);e.appendChild(m);e.appendChild(r);track.appendChild(e);
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function lerp(a,b,t){return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,r:a.r+(b.r-a.r)*t,s:a.s+(b.s-a.s)*t,o:a.o+(b.o-a.o)*t}}
+function stateFor(depth,el){
+  if(depth<0)return{x:el._toss.x,y:-(VH*1.15),r:el._toss.r,s:1.06,o:1};
+  return ST[Math.min(depth,3)];
 }
-function layout(){
-  h=stage.clientHeight;
-  Array.prototype.forEach.call(track.children,function(c,k){c.style.top=(k*h)+"px"});
+function apply(el,st){
+  el.style.transform="translate("+st.x+"px,"+st.y+"px) rotate("+st.r+"deg) scale("+st.s+")";
+  el.style.opacity=st.o;
 }
-function go(n,instant){
-  var last=order.length;
-  i=Math.max(0,Math.min(last,n));
-  if(instant)track.classList.add("drag");
-  track.style.transform="translateY("+(-i*h)+"px)";
-  if(instant){void track.offsetWidth;track.classList.remove("drag")}
-  var done=i>=last;
-  $("count").textContent=done?order.length+" / "+order.length:(i+1)+" / "+order.length;
-  $("bar").style.width=(Math.min(i,last)/last*100)+"%";
+function place(el,k){
+  var d=k-i;
+  apply(el,stateFor(d,el));
+  el.style.zIndex=d<0?200+d:100-d;
+  el.setAttribute("data-d",d<0?"x":Math.min(d,3));
+  el.setAttribute("aria-hidden",d!==0?"true":"false");
+}
+function makeCard(k){
+  var el=document.createElement("div");
+  el.className="card";
+  el._toss={x:((k*53)%61)-30,r:(((k*37)%25)-12)||8};
+  if(k<order.length){
+    el.innerHTML='<span class="pip tl"></span><span class="pip br"></span><div class="no"></div><div class="en"></div>';
+    var p=el.querySelectorAll(".pip");
+    p[0].textContent=p[1].textContent=String(k+1);
+    el.querySelector(".no").textContent=order[k].no;
+    el.querySelector(".en").textContent=order[k].en;
+  }else{
+    el.className="card end";
+    el.innerHTML='<div class="no">Deck complete</div><div class="en"></div><button class="btn">Shuffle and start again</button>';
+    el.querySelector(".en").textContent="You’ve seen all "+order.length+" words.";
+    el.querySelector("button").addEventListener("click",function(){
+      shuffle();
+      for(var c in cards){cards[c].remove()}
+      cards={};i=0;render(true);
+    });
+  }
+  return el;
+}
+function render(instant){
+  var lo=i-2,hi=i+3,k,el;
+  for(k in cards){if(+k<lo||+k>hi){cards[k].remove();delete cards[k]}}
+  for(k=Math.max(0,lo);k<=Math.min(order.length,hi);k++){
+    el=cards[k];
+    if(!el){
+      el=cards[k]=makeCard(k);
+      deck.appendChild(el);
+      el.style.transition="none";
+      place(el,k);
+      void el.offsetWidth;
+      el.style.transition=instant?"none":"";
+    }else{
+      el.style.transition=instant?"none":"";
+      place(el,k);
+    }
+  }
+  if(instant){
+    void deck.offsetWidth;
+    for(k in cards)cards[k].style.transition="";
+  }
+  var total=order.length,done=i>=total;
+  $("count").textContent=(done?total:i+1)+" / "+total;
+  $("bar").style.width=(Math.min(i,total)/total*100)+"%";
   $("prev").disabled=i===0;
   $("next").disabled=done;
   if(i>0&&!seenHint){seenHint=true;$("hint").textContent="Swipe down to go back"}
 }
-var y0=null,dy=0;
-stage.addEventListener("touchstart",function(e){y0=e.touches[0].clientY;dy=0;track.classList.add("drag")},{passive:true});
+function go(n){i=clamp(n,0,order.length);render()}
+function layout(){
+  VH=window.innerHeight;
+  var aw=area.clientWidth,ah=area.clientHeight-34;
+  var w=Math.min(aw*.88,430),h=w*1.4;
+  if(h>ah){h=ah;w=h/1.4}
+  CW=Math.round(w);CH=Math.round(h);
+  deck.style.width=CW+"px";deck.style.height=CH+"px";
+  deck.style.marginLeft=(-CW/2)+"px";deck.style.marginTop=(-CH/2-10)+"px";
+  deck.style.setProperty("--cw",CW+"px");
+}
+
+/* drag and toss */
+var ty0=null,tx0=0,tt0=0,dx=0,dy=0;
+function drag(){
+  var top=cards[i];if(!top)return;
+  var n1=cards[i+1],n2=cards[i+2],n3=cards[i+3],pv=cards[i-1];
+  if(dy<=0){
+    if(i>=order.length){apply(top,{x:dx/4,y:dy/4,r:0,s:1,o:1});return}
+    var p=Math.min(1,-dy/(CH*.55));
+    apply(top,{x:dx,y:dy,r:clamp(dx*.07,-18,18),s:1+.04*p,o:1});
+    if(n1)apply(n1,lerp(ST[1],ST[0],p));
+    if(n2)apply(n2,lerp(ST[2],ST[1],p));
+    if(n3)apply(n3,lerp(ST[3],ST[2],p));
+  }else{
+    if(!pv){apply(top,{x:dx/4,y:dy/4,r:0,s:1,o:1});return}
+    var q=Math.min(1,dy/(CH*.7));
+    apply(pv,lerp(stateFor(-1,pv),ST[0],q));
+    apply(top,lerp(ST[0],ST[1],q));
+    if(n1)apply(n1,lerp(ST[1],ST[2],q));
+  }
+}
+stage.addEventListener("touchstart",function(e){
+  if(e.touches.length!==1)return;
+  ty0=e.touches[0].clientY;tx0=e.touches[0].clientX;tt0=Date.now();dx=dy=0;
+  for(var k in cards)cards[k].style.transition="none";
+},{passive:true});
 stage.addEventListener("touchmove",function(e){
-  if(y0===null)return;
-  dy=e.touches[0].clientY-y0;
-  var atStart=i===0&&dy>0,atEnd=i>=order.length&&dy<0;
-  var d=(atStart||atEnd)?dy/4:dy;
-  track.style.transform="translateY("+(-i*h+d)+"px)";
+  if(ty0===null)return;
+  dx=e.touches[0].clientX-tx0;dy=e.touches[0].clientY-ty0;
+  drag();
 },{passive:true});
 function endTouch(){
-  if(y0===null)return;
-  track.classList.remove("drag");
-  var thr=Math.min(80,h/5);
-  if(dy<-thr)go(i+1);else if(dy>thr)go(i-1);else go(i);
-  y0=null;dy=0;
+  if(ty0===null)return;
+  var v=dy/Math.max(1,Date.now()-tt0),thr=Math.min(90,CH/5),vertical=Math.abs(dy)>Math.abs(dx)*.7;
+  ty0=null;
+  var top=cards[i];
+  if(top&&vertical&&dy<0&&i<order.length&&(dy<-thr||(v<-.45&&dy<-24))){
+    if(Math.abs(dx)>12){var sg=dx>0?1:-1;top._toss={x:dx*1.4+sg*24,r:clamp(dx*.12+sg*7,-26,26)}}
+    go(i+1);
+  }else if(vertical&&dy>0&&i>0&&(dy>thr||(v>.45&&dy>24))){
+    go(i-1);
+  }else{
+    render();
+  }
+  dx=dy=0;
 }
 stage.addEventListener("touchend",endTouch);
 stage.addEventListener("touchcancel",endTouch);
@@ -1168,6 +1260,12 @@ stage.addEventListener("wheel",function(e){
   wheelLock=true;setTimeout(function(){wheelLock=false},450);
   go(i+(e.deltaY>0?1:-1));
 },{passive:false});
+
+/* menu */
+function closeTop(){
+  if(!page.hidden){page.hidden=true;$("pageBack").blur()}
+  else{menu.hidden=true;$("menuBtn").setAttribute("aria-expanded","false");$("menuBtn").focus()}
+}
 document.addEventListener("keydown",function(e){
   if(!menu.hidden||!page.hidden){if(e.key==="Escape")closeTop();return}
   if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();go(i-1)}
@@ -1175,14 +1273,14 @@ document.addEventListener("keydown",function(e){
 });
 $("next").addEventListener("click",function(){go(i+1)});
 $("prev").addEventListener("click",function(){go(i-1)});
-var menu=$("menu"),page=$("page");
-function closeTop(){if(!page.hidden){page.hidden=true;$("pageBack").blur()}else{menu.hidden=true;$("menuBtn").setAttribute("aria-expanded","false");$("menuBtn").focus()}}
 $("menuBtn").addEventListener("click",function(){menu.hidden=false;$("menuBtn").setAttribute("aria-expanded","true");$("menuClose").focus()});
 $("menuClose").addEventListener("click",closeTop);
 $("pageBack").addEventListener("click",closeTop);
-Array.prototype.forEach.call(document.querySelectorAll(".list button"),function(b){b.addEventListener("click",function(){$("pageTitle").textContent=b.getAttribute("data-page");page.hidden=false;$("pageBack").focus()})});
-window.addEventListener("resize",function(){layout();go(i,true)});
-shuffle();build();layout();go(0,true);
+Array.prototype.forEach.call(document.querySelectorAll(".list button"),function(b){
+  b.addEventListener("click",function(){$("pageTitle").textContent=b.getAttribute("data-page");page.hidden=false;$("pageBack").focus()});
+});
+window.addEventListener("resize",function(){layout();render(true)});
+shuffle();layout();render(true);
 })();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
