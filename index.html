@@ -22,7 +22,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 [hidden]{display:none!important}
 body{color:var(--ink);font:400 16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0;overflow:hidden;touch-action:none}
-#area{position:absolute;left:0;right:0;top:calc(70px + env(safe-area-inset-top,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+#area{position:absolute;left:0;right:0;top:calc(66px + env(safe-area-inset-top,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 #deck{position:absolute;left:50%;top:50%;width:300px;height:420px}
 .card{position:absolute;inset:0;border-radius:26px;background:var(--card);border:1.5px solid var(--edge);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;padding:0 26px;user-select:none;-webkit-user-select:none;will-change:transform;
 transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;box-shadow:0 8px 16px -8px var(--sh1)}
@@ -45,14 +45,10 @@ transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;b
 .top{position:fixed;left:0;right:0;top:0;z-index:6;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px;pointer-events:none}
 .top>*{pointer-events:auto}
 .top>:last-child{justify-self:end}
-.logo{width:44px;height:44px;border-radius:11px;display:block;box-shadow:0 0 0 1px var(--glass)}
-#count{margin:0;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums;pointer-events:none}
+.logo{height:46px;width:auto;display:block}
 .ib{width:46px;height:46px;border:0;border-radius:50%;background:var(--glass);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .ib svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ib:disabled{opacity:.25;cursor:default}
-.navrow{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px calc(18px + env(safe-area-inset-bottom,0px));pointer-events:none}
-.navrow>*{pointer-events:auto}
-#hint{margin:0;color:var(--mut);font-size:14px;text-align:center;pointer-events:none}
 .sheet{position:fixed;inset:0;z-index:10;background:var(--card);overflow:auto}
 #page{z-index:11}
 .list{display:flex;flex-direction:column;padding:calc(84px + env(safe-area-inset-top,0px)) 24px 24px}
@@ -68,15 +64,10 @@ transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;b
 <div id="stage"><div id="area"><div id="deck"></div></div></div>
 <div class="progress"><i id="bar"></i></div>
 <header class="top">
-<img class="logo" src="icon-192.png" alt="Norsk flash" width="44" height="44">
-<p id="count"></p>
+<img class="logo" src="logo.png" alt="Norsk flash" width="47" height="46">
+<span></span>
 <button id="menuBtn" class="ib" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </header>
-<div class="navrow">
-<button id="prev" class="ib" aria-label="Previous word"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-<p id="hint">Swipe up for the next word</p>
-<button id="next" class="ib" aria-label="Next word"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-</div>
 <div id="menu" class="sheet" role="dialog" aria-label="Menu" hidden>
 <header class="top"><span></span><span></span><button id="menuClose" class="ib" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
 <nav class="list">
@@ -1116,7 +1107,7 @@ til og med|even`.split("\n").map(function(l){var a=l.split("|");return{no:a[0],e
 
 function $(id){return document.getElementById(id)}
 var stage=$("stage"),area=$("area"),deck=$("deck"),menu=$("menu"),page=$("page");
-var order=[],cards={},i=0,seenHint=false,CW=300,CH=420,VH=window.innerHeight;
+var order=[],cards={},i=0,CW=300,CH=420,VH=window.innerHeight;
 var ST=[
   {x:0,y:0,r:0,s:1,o:1},
   {x:5,y:15,r:-2.4,s:.962,o:1},
@@ -1187,22 +1178,17 @@ function render(instant){
     void deck.offsetWidth;
     for(k in cards)cards[k].style.transition="";
   }
-  var total=order.length,done=i>=total;
-  $("count").textContent=(done?total:i+1)+" / "+total;
-  $("bar").style.width=(Math.min(i,total)/total*100)+"%";
-  $("prev").disabled=i===0;
-  $("next").disabled=done;
-  if(i>0&&!seenHint){seenHint=true;$("hint").textContent="Swipe down to go back"}
+  $("bar").style.width=(Math.min(i,order.length)/order.length*100)+"%";
 }
 function go(n){i=clamp(n,0,order.length);render()}
 function layout(){
   VH=window.innerHeight;
-  var aw=area.clientWidth,ah=area.clientHeight-34;
-  var w=Math.min(aw*.88,430),h=w*1.4;
-  if(h>ah){h=ah;w=h/1.4}
+  var aw=area.clientWidth,ah=area.clientHeight-40;
+  var w=Math.min(aw*.94,460),h=w*1.5;
+  if(h>ah){h=ah;w=h/1.5}
   CW=Math.round(w);CH=Math.round(h);
   deck.style.width=CW+"px";deck.style.height=CH+"px";
-  deck.style.marginLeft=(-CW/2)+"px";deck.style.marginTop=(-CH/2-10)+"px";
+  deck.style.marginLeft=(-CW/2)+"px";deck.style.marginTop=(-CH/2-12)+"px";
   deck.style.setProperty("--cw",CW+"px");
 }
 
@@ -1271,8 +1257,6 @@ document.addEventListener("keydown",function(e){
   if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();go(i-1)}
   else if(e.key==="ArrowDown"||e.key==="ArrowRight"||e.key===" "){if(e.target.tagName!=="BUTTON"){e.preventDefault();go(i+1)}}
 });
-$("next").addEventListener("click",function(){go(i+1)});
-$("prev").addEventListener("click",function(){go(i-1)});
 $("menuBtn").addEventListener("click",function(){menu.hidden=false;$("menuBtn").setAttribute("aria-expanded","true");$("menuClose").focus()});
 $("menuClose").addEventListener("click",closeTop);
 $("pageBack").addEventListener("click",closeTop);
