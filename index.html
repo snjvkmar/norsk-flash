@@ -40,8 +40,14 @@ transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;b
 .end .no{font-size:clamp(24px,calc(var(--cw,300px)*.09),34px)}
 .end .btn{margin-top:8px}
 .btn{min-height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--green);color:var(--on);font:inherit;font-weight:800;cursor:pointer}
-.progress{position:fixed;left:0;right:0;top:0;height:4px;background:var(--glass);z-index:5}
-.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
+.progress{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 4px);height:5px;z-index:5;display:flex;gap:6px;pointer-events:none}
+.progress>div{flex:1;border-radius:3px;background:var(--edge);overflow:hidden}
+.progress i{display:block;height:100%;width:0;border-radius:3px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.progress>div:nth-child(1) i{background:var(--green)}
+.progress>div:nth-child(2) i{background:#2a5da8}
+.progress>div:nth-child(3) i{background:var(--red)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .progress>div:nth-child(2) i{background:#7fb0ff}}
+:root[data-theme="dark"] .progress>div:nth-child(2) i{background:#7fb0ff}
 .top{position:fixed;left:0;right:0;top:0;z-index:6;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px;pointer-events:none}
 .top>*{pointer-events:auto}
 .top>:last-child{justify-self:end}
@@ -89,7 +95,11 @@ transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;b
 </head>
 <body>
 <div id="stage"><div id="area"><div id="deck"></div></div></div>
-<div class="progress"><i id="bar"></i></div>
+<div class="progress">
+<div role="progressbar" aria-label="Basic A1–A2 mastered" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+<div role="progressbar" aria-label="Intermediate B1 mastered" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+<div role="progressbar" aria-label="Advanced B2–C2 mastered" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+</div>
 <header class="top">
 <img class="logo" src="logo.png" alt="Norsk flash" width="47" height="46">
 <span></span>
@@ -2181,6 +2191,15 @@ var MKEY="norsk-flash-mastered",M={};
 try{var raw=localStorage.getItem(MKEY);if(raw){JSON.parse(raw).forEach(function(w){M[w]=1})}}catch(e){}
 function saveM(){try{localStorage.setItem(MKEY,JSON.stringify(Object.keys(M)))}catch(e){}}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+function updateBars(){
+  var segs=document.querySelectorAll(".progress>div");
+  ["basic","mid","adv"].forEach(function(k,n){
+    var t=LEVELS[k].length,m=t-leftIn(k),pct=t?m/t*100:0;
+    segs[n].querySelector("i").style.width=pct+"%";
+    segs[n].setAttribute("aria-valuenow",String(Math.round(pct)));
+    segs[n].setAttribute("aria-valuetext",m+" of "+t+" words mastered");
+  });
+}
 function leftIn(k){return LEVELS[k].filter(function(w){return !M[w.no]}).length}
 var PAGES={"How to use":'<ul class="howto"><li><b>Swipe up</b><span>Show the next card.</span></li><li><b>Swipe down</b><span>Bring back the previous card.</span></li><li><b>Swipe left</b><span>Mark the word as mastered. It will not be shown again.</span></li><li><b>Reset</b><span>Use Reset mastered words in the menu to bring mastered words back.</span></li></ul>'};
 var ST=[
@@ -2262,7 +2281,7 @@ function render(instant){
     void deck.offsetWidth;
     for(k in cards)cards[k].style.transition="";
   }
-  $("bar").style.width=(Math.min(i,order.length)/Math.max(1,order.length)*100)+"%";
+  updateBars();
 }
 function go(n){i=clamp(n,0,order.length);render()}
 function layout(){
@@ -2433,6 +2452,7 @@ var KEY="norsk-flash-level";
 function lastLevel(){try{return localStorage.getItem(KEY)}catch(e){return null}}
 function showStart(){
   menu.hidden=true;page.hidden=true;$("menuBtn").setAttribute("aria-expanded","false");
+  updateBars();
   var last=lastLevel();
   Array.prototype.forEach.call(document.querySelectorAll(".lv"),function(b){
     var k=b.getAttribute("data-level");
