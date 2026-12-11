@@ -58,6 +58,27 @@ transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;b
 .blank{min-height:60vh}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.card{transition-duration:.01s}.progress i{transition:none}}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--edge);margin-top:0}
+.start{position:fixed;inset:0;z-index:12;background:var(--bg);overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(24px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));transition:opacity .25s}
+.start.out{opacity:0;pointer-events:none}
+.startlogo{height:clamp(84px,14vh,116px);width:auto;display:block}
+.start h1{margin:0;font-size:clamp(26px,7vw,32px);font-weight:800;letter-spacing:-.02em;line-height:1.15;text-align:center}
+.start p{margin:-8px 0 0;color:var(--mut);font-size:15px;text-align:center}
+.levels{display:flex;flex-direction:column;gap:14px;width:100%;max-width:420px;margin-top:8px}
+.lv{display:grid;grid-template-columns:1fr auto;grid-template-areas:"name n" "desc last";align-items:center;column-gap:12px;row-gap:3px;width:100%;padding:18px 20px;border:1.5px solid var(--edge);border-radius:22px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 2px 3px var(--sh2),0 14px 26px -14px var(--sh1);transition:transform .15s}
+.lv:active{transform:scale(.98)}
+.lvname{grid-area:name;font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.cefr{font-style:normal;font-size:14px;font-weight:700;margin-left:8px;color:var(--mut)}
+.lv[data-level="basic"] .cefr{color:var(--green)}
+.lv[data-level="mid"] .cefr{color:#2a5da8}
+.lv[data-level="adv"] .cefr{color:var(--red)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lv[data-level="mid"] .cefr{color:#7fb0ff}}
+:root[data-theme="dark"] .lv[data-level="mid"] .cefr{color:#7fb0ff}
+.lvdesc{grid-area:desc;color:var(--mut);font-size:15px}
+.lvn{grid-area:n;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+.lvlast{grid-area:last;color:var(--green);font-size:13px;font-weight:600;text-align:right;visibility:hidden}
+.lv.last .lvlast{visibility:visible}
+.lv.last{border-color:var(--green)}
 </style>
 </head>
 <body>
@@ -71,6 +92,7 @@ transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;b
 <div id="menu" class="sheet" role="dialog" aria-label="Menu" hidden>
 <header class="top"><span></span><span></span><button id="menuClose" class="ib" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
 <nav class="list">
+<button id="changeLevel">Change level<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
 <button data-page="How to use">How to use<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
 <button data-page="Support us">Support us<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
 </nav>
@@ -79,9 +101,838 @@ transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;b
 <header class="top"><button id="pageBack" class="ib" aria-label="Back to menu"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2 id="pageTitle"></h2><span></span></header>
 <div class="blank"></div>
 </div>
+<div id="start" class="start" role="dialog" aria-labelledby="startTitle">
+<img class="startlogo" src="logo.png" alt="Norsk flash" width="117" height="116">
+<h1 id="startTitle">Choose your level</h1>
+<p>You can change it any time from the menu.</p>
+<div class="levels">
+<button class="lv" data-level="basic"><span class="lvname">Basic<em class="cefr">A1–A2</em></span><span class="lvdesc">Everyday words for beginners</span><span class="lvn"></span><span class="lvlast">Last used</span></button>
+<button class="lv" data-level="mid"><span class="lvname">Intermediate<em class="cefr">B1</em></span><span class="lvdesc">Conversation and news</span><span class="lvn"></span><span class="lvlast">Last used</span></button>
+<button class="lv" data-level="adv"><span class="lvname">Advanced<em class="cefr">B2–C2</em></span><span class="lvdesc">Formal and abstract words</span><span class="lvn"></span><span class="lvlast">Last used</span></button>
+</div>
+</div>
 <script>
 (function(){
-var WORDS=`å anbefale|to recommend
+function P(t){return t.split("\n").map(function(l){var a=l.split("|");return{no:a[0],en:a[1]}})}
+var LEVELS={
+basic:P(`å vise|to show
+å dele|to share, to divide
+å velge|to choose
+å ønske|to wish, to want
+å klare|to manage
+å nå|to reach
+å rydde|to tidy
+en kropp|a body
+en avis|a newspaper
+en nyhet|a piece of news
+et språk|a language
+en pris|a price, a prize
+en gruppe|a group
+en historie|a story, history
+en pause|a break
+en regel|a rule
+en idé|an idea
+en feil|a mistake, a fault
+en fare|a danger
+et valg|an election, a choice
+en regning|a bill
+en lønn|a salary
+en bolig|a home, housing
+en krig|a war
+et fjell|a mountain
+en skog|a forest
+en elv|a river
+et hav|a sea, an ocean
+en storm|a storm
+en natur|nature
+et hjerte|a heart
+en rygg|a back
+en sjef|a boss
+en kollega|a colleague
+en kjærlighet|love
+en glede|joy
+en drøm|a dream
+et passord|a password
+et batteri|a battery
+en maskin|a machine
+en skjerm|a screen
+en kunde|a customer
+et program|a program
+en pasient|a patient
+en medisin|a medicine
+en ulykke|an accident
+et eksempel|an example
+en eksamen|an exam
+et kurs|a course
+en oppskrift|a recipe
+en kontakt|a contact
+en melding|a message
+en trening|training, exercise
+et fag|a subject, a trade
+en oppgave|a task, an assignment
+en øvelse|an exercise
+et resultat|a result
+en avtale|an agreement, an appointment
+en søvn|sleep
+en alder|age
+et sentrum|a centre
+en grense|a border, a limit
+et tegn|a sign
+en stemme|a voice, a vote
+et medlem|a member
+farlig|dangerous
+fantastisk|fantastic
+rolig|calm
+sint|angry
+tung|heavy
+lat|lazy
+dyp|deep
+heldig|lucky
+lykkelig|happy
+nervøs|nervous
+enkel|simple
+sikker|sure, safe
+trygg|safe, secure
+travel|busy
+kjedelig|boring
+kjent|known, familiar
+ukjent|unknown
+ærlig|honest
+streng|strict
+sjelden|rare, seldom
+svak|weak
+fremmed|foreign, strange
+bred|broad
+nyttig|useful
+umulig|impossible
+forelsket|in love
+fornøyd|satisfied
+ensom|lonely
+forsiktig|careful
+vanlig|common, usual
+forskjellig|different, various
+spesiell|special, particular
+forferdelig|terrible
+ennå|yet, still
+etterpå|afterwards
+omtrent|approximately
+ved siden av|next to, in addition to
+sammen med|together with
+til slutt|finally, in the end
+hei|hi
+hallo|hello
+god morgen|good morning
+god dag|good day
+god kveld|good evening
+god natt|good night
+ha det|goodbye
+vi sees|see you
+ha en fin dag|have a nice day
+velkommen|welcome
+takk|thank you
+tusen takk|thank you very much
+vær så god|here you are, you’re welcome
+unnskyld|sorry, excuse me
+beklager|I’m sorry
+ja|yes
+nei|no
+kanskje|maybe
+selvfølgelig|of course
+vær så snill|please
+hva heter du?|what is your name?
+jeg heter …|my name is …
+hyggelig å møte deg|nice to meet you
+hvordan går det?|how are you?
+bare bra|just fine
+jeg forstår ikke|I don’t understand
+snakker du engelsk?|do you speak English?
+kan du gjenta det?|can you repeat that?
+skål|cheers
+gratulerer|congratulations
+lykke til|good luck
+god tur|have a good trip
+god jul|merry Christmas
+godt nyttår|happy new year
+hva|what
+hvem|who
+hvor|where
+hvorfor|why
+når|when
+hvordan|how
+hvilken|which
+hvor mye|how much
+hvor mange|how many
+jeg|I
+du|you
+han|he
+hun|she
+vi|we
+dere|you (plural)
+de|they
+den|it (common gender)
+det|it, that
+meg|me
+deg|you (object)
+oss|us
+min|my, mine
+din|your, yours
+hans|his
+hennes|her, hers
+vår|our
+deres|their, your (plural)
+denne|this
+noen|someone, some
+ingen|nobody, none
+alle|everyone, all
+alt|everything, all
+ingenting|nothing
+noe|something
+hver|each, every
+i|in
+på|on, at
+til|to
+fra|from
+med|with
+uten|without
+for|for, too
+av|of, off
+om|about, if
+under|under
+over|over, above
+foran|in front of
+bak|behind
+mellom|between
+ved|by, at
+etter|after
+før|before
+mot|against, towards
+gjennom|through
+rundt|around
+hos|at (someone’s place)
+og|and
+men|but
+eller|or
+fordi|because
+hvis|if
+at|that
+mens|while
+da|then, when
+så|so, then
+også|also
+bare|only, just
+veldig|very
+ganske|quite
+nok|enough
+mer|more
+mindre|less
+mest|most
+litt|a little
+mye|much, a lot
+mange|many
+få|few
+her|here
+der|there
+hit|to here
+dit|to there
+hjemme|at home
+hjem|home (direction)
+ute|outside
+inne|inside
+opp|up
+ned|down
+frem|forward
+tilbake|back
+alltid|always
+ofte|often
+av og til|sometimes
+aldri|never
+nå|now
+snart|soon
+senere|later
+først|first
+sist|last
+allerede|already
+i dag|today
+i går|yesterday
+i morgen|tomorrow
+i kveld|tonight
+i morges|this morning
+igjen|again
+sammen|together
+alene|alone
+ikke|not
+null|zero
+en, ett|one
+to|two
+tre|three
+fire|four
+fem|five
+seks|six
+sju|seven
+åtte|eight
+ni|nine
+ti|ten
+elleve|eleven
+tolv|twelve
+tretten|thirteen
+fjorten|fourteen
+femten|fifteen
+seksten|sixteen
+sytten|seventeen
+atten|eighteen
+nitten|nineteen
+tjue|twenty
+tretti|thirty
+førti|forty
+femti|fifty
+seksti|sixty
+sytti|seventy
+åtti|eighty
+nitti|ninety
+hundre|hundred
+tusen|thousand
+første|first (ordinal)
+andre|second (ordinal)
+tredje|third
+halv|half
+en time|an hour
+et minutt|a minute
+et sekund|a second
+en dag|a day
+en uke|a week
+en måned|a month
+et år|a year
+en morgen|a morning
+en formiddag|a late morning
+en ettermiddag|an afternoon
+en kveld|an evening
+en natt|a night
+en helg|a weekend
+mandag|Monday
+tirsdag|Tuesday
+onsdag|Wednesday
+torsdag|Thursday
+fredag|Friday
+lørdag|Saturday
+søndag|Sunday
+januar|January
+februar|February
+mars|March
+april|April
+mai|May
+juni|June
+juli|July
+august|August
+september|September
+oktober|October
+november|November
+desember|December
+en vår|a spring
+en sommer|a summer
+en høst|an autumn
+en vinter|a winter
+en fødselsdag|a birthday
+en ferie|a holiday, vacation
+jul|Christmas
+påske|Easter
+rød|red
+blå|blue
+grønn|green
+gul|yellow
+svart|black
+hvit|white
+grå|grey
+brun|brown
+oransje|orange
+rosa|pink
+lilla|purple
+en familie|a family
+en mor|a mother
+en far|a father
+en mamma|a mum
+en pappa|a dad
+en bror|a brother
+en søster|a sister
+en sønn|a son
+en datter|a daughter
+et barn|a child
+en bestemor|a grandmother
+en bestefar|a grandfather
+en onkel|an uncle
+en tante|an aunt
+en fetter|a male cousin
+en kusine|a female cousin
+en mann|a man, a husband
+en kvinne|a woman
+en kone|a wife
+en gutt|a boy
+en jente|a girl
+en baby|a baby
+en venn|a friend
+en venninne|a female friend
+en kjæreste|a boyfriend, a girlfriend
+en nabo|a neighbour
+en gjest|a guest
+en lærer|a teacher
+en elev|a pupil
+en student|a student
+en lege|a doctor
+en sykepleier|a nurse
+en kokk|a cook
+en bonde|a farmer
+en sjåfør|a driver
+en tjener|a waiter
+en person|a person
+et menneske|a human being
+folk|people
+et hode|a head
+et ansikt|a face
+et øye|an eye
+et øre|an ear
+en nese|a nose
+en munn|a mouth
+en tann|a tooth
+et hår|hair
+en hals|a neck, a throat
+en arm|an arm
+en hånd|a hand
+en finger|a finger
+et bein|a leg, a bone
+en fot|a foot
+et kne|a knee
+en mage|a stomach
+en skulder|a shoulder
+mat|food
+et måltid|a meal
+en frokost|a breakfast
+en lunsj|a lunch
+en middag|a dinner
+et brød|a loaf of bread
+en brødskive|a slice of bread
+smør|butter
+en ost|a cheese
+en brunost|brown cheese
+et egg|an egg
+melk|milk
+en yoghurt|a yoghurt
+kjøtt|meat
+en fisk|a fish
+en laks|a salmon
+en kylling|a chicken
+en pølse|a sausage
+en skinke|a ham
+en suppe|a soup
+en salat|a salad
+en pizza|a pizza
+pasta|pasta
+ris|rice
+en potet|a potato
+en gulrot|a carrot
+en tomat|a tomato
+en løk|an onion
+en agurk|a cucumber
+en grønnsak|a vegetable
+en frukt|a fruit
+et eple|an apple
+en banan|a banana
+en appelsin|an orange
+et jordbær|a strawberry
+en sitron|a lemon
+en kake|a cake
+sjokolade|chocolate
+en is|an ice cream
+sukker|sugar
+salt|salt
+pepper|pepper
+vann|water
+en kaffe|a coffee
+en te|a tea
+en juice|a juice
+en øl|a beer
+en vin|a wine
+en brus|a soft drink
+en kopp|a cup
+et glass|a glass
+en flaske|a bottle
+en tallerken|a plate
+en gaffel|a fork
+en kniv|a knife
+en skje|a spoon
+sulten|hungry
+tørst|thirsty
+god|good, tasty
+søt|sweet
+sur|sour
+fersk|fresh
+varm|warm, hot
+kald|cold
+klær|clothes
+en genser|a sweater
+en skjorte|a shirt
+en bukse|a pair of trousers
+en kjole|a dress
+et skjørt|a skirt
+en jakke|a jacket
+en frakk|a coat
+en lue|a hat, a cap
+en hanske|a glove
+et skjerf|a scarf
+en sko|a shoe
+en støvel|a boot
+en strømpe|a sock
+en veske|a bag, a handbag
+en lomme|a pocket
+en klokke|a clock, a watch
+briller|glasses
+et hus|a house
+en leilighet|an apartment
+et rom|a room
+en stue|a living room
+et kjøkken|a kitchen
+et soverom|a bedroom
+et bad|a bathroom
+et toalett|a toilet
+en gang|a time, once, a hallway
+en dør|a door
+et vindu|a window
+et tak|a roof, a ceiling
+et gulv|a floor
+en vegg|a wall
+en trapp|a staircase
+en hage|a garden
+en balkong|a balcony
+en nøkkel|a key
+en seng|a bed
+en stol|a chair
+et bord|a table
+en sofa|a sofa
+et skap|a cupboard, a wardrobe
+en hylle|a shelf
+en lampe|a lamp
+et teppe|a carpet, a blanket
+et speil|a mirror
+et bilde|a picture
+en dusj|a shower
+et håndkle|a towel
+en TV|a TV
+en datamaskin|a computer
+en telefon|a phone
+en mobil|a mobile phone
+et kjøleskap|a fridge
+en ovn|an oven
+en vaskemaskin|a washing machine
+søppel|rubbish
+en by|a city
+en landsby|a village
+en gate|a street
+en vei|a road, a way
+en plass|a square, a place, a seat
+en park|a park
+en bro|a bridge
+en butikk|a shop
+et supermarked|a supermarket
+en kafé|a café
+en restaurant|a restaurant
+et bakeri|a bakery
+et apotek|a pharmacy
+en bank|a bank
+et postkontor|a post office
+et sykehus|a hospital
+en skole|a school
+et universitet|a university
+et bibliotek|a library
+en kirke|a church
+et museum|a museum
+et kontor|an office
+en fabrikk|a factory
+en stasjon|a station
+en flyplass|an airport
+en havn|a harbour
+en bil|a car
+en buss|a bus
+et tog|a train
+en trikk|a tram
+en t-bane|a metro
+et fly|a plane
+en båt|a boat
+et skip|a ship
+en sykkel|a bicycle
+en drosje|a taxi
+en billett|a ticket
+en reise|a trip, a journey
+en tur|a trip, a walk
+et kart|a map
+bagasje|luggage
+et pass|a passport
+venstre|left
+høyre|right
+rett frem|straight ahead
+et hjørne|a corner
+en adresse|an address
+et nummer|a number
+et vær|weather
+en sol|a sun
+en måne|a moon
+en stjerne|a star
+en himmel|a sky
+en sky|a cloud
+regn|rain
+snø|snow
+en vind|a wind
+tåke|fog
+et tre|a tree
+en blomst|a flower
+gress|grass
+en strand|a beach
+en sjø|a sea, a lake
+en øy|an island
+en dal|a valley
+en hund|a dog
+en katt|a cat
+en hest|a horse
+en ku|a cow
+en gris|a pig
+en sau|a sheep
+en fugl|a bird
+en mus|a mouse
+en bjørn|a bear
+en ulv|a wolf
+et ekorn|a squirrel
+en rev|a fox
+en elg|a moose
+et insekt|an insect
+en bie|a bee
+en klasse|a class
+et klasserom|a classroom
+en bok|a book
+en penn|a pen
+et papir|a paper
+en blyant|a pencil
+et ord|a word
+et spørsmål|a question
+et svar|an answer
+en tekst|a text
+en leksjon|a lesson
+en lekse|homework
+en prøve|a test
+et brev|a letter
+en e-post|an email
+et arbeid|work
+en jobb|a job
+penger|money
+en krone|a krone
+et spill|a game
+musikk|music
+en sang|a song
+en film|a film
+en idrett|a sport
+en fotball|a football
+en ski|a ski
+en gave|a gift
+en fest|a party
+en leke|a toy
+en hobby|a hobby
+syk|sick
+frisk|healthy
+en hodepine|a headache
+en feber|a fever
+en forkjølelse|a cold
+vondt|painful, sore
+trøtt|tired
+en tablett|a pill
+en ambulanse|an ambulance
+en tannlege|a dentist
+stor|big
+liten|small
+lang|long, tall
+kort|short
+høy|tall, high, loud
+lav|low
+ny|new
+gammel|old
+ung|young
+fin|nice, fine
+pen|pretty, neat
+stygg|ugly
+dårlig|bad
+glad|happy
+trist|sad
+redd|afraid
+rik|rich
+fattig|poor
+billig|cheap
+dyr|expensive
+lett|easy, light
+vanskelig|difficult
+rask|fast
+langsom|slow
+ren|clean
+skitten|dirty
+full|full
+tom|empty
+åpen|open
+stengt|closed
+riktig|correct, right
+viktig|important
+interessant|interesting
+morsom|funny, fun
+snill|kind
+hyggelig|nice, pleasant
+tykk|thick, fat
+tynn|thin
+smal|narrow
+mørk|dark
+lys|light, bright
+stille|quiet
+ferdig|finished, ready
+klar|ready, clear
+fri|free
+opptatt|busy
+gift|married
+norsk|Norwegian
+engelsk|English
+å være|to be
+å ha|to have
+å gjøre|to do, to make
+å gå|to go, to walk
+å komme|to come
+å se|to see
+å høre|to hear
+å si|to say
+å snakke|to speak
+å vite|to know (a fact)
+å kjenne|to know (a person)
+å tenke|to think
+å tro|to believe, to think
+å like|to like
+å elske|to love
+å ville|to want
+å kunne|can, to be able to
+å skulle|shall, to be going to
+å måtte|must, to have to
+å få|to get, to receive
+å ta|to take
+å gi|to give
+å legge|to lay, to put
+å sette|to put, to set
+å stå|to stand
+å sitte|to sit
+å ligge|to lie
+å bo|to live (somewhere)
+å jobbe|to work
+å arbeide|to work
+å spise|to eat
+å drikke|to drink
+å sove|to sleep
+å våkne|to wake up
+å stå opp|to get up
+å vaske|to wash
+å kle på seg|to get dressed
+å kjøpe|to buy
+å selge|to sell
+å betale|to pay
+å koste|to cost
+å åpne|to open
+å lukke|to close
+å stenge|to shut
+å begynne|to begin
+å slutte|to stop, to quit
+å vente|to wait
+å bruke|to use
+å trenge|to need
+å hjelpe|to help
+å spørre|to ask
+å svare|to answer
+å lese|to read
+å skrive|to write
+å lære|to learn
+å studere|to study
+å forstå|to understand
+å huske|to remember
+å glemme|to forget
+å finne|to find
+å lete|to search
+å miste|to lose
+å vinne|to win
+å tape|to lose (a game)
+å spille|to play
+å leke|to play (children)
+å danse|to dance
+å synge|to sing
+å løpe|to run
+å svømme|to swim
+å gå tur|to go for a walk
+å kjøre|to drive
+å sykle|to cycle
+å fly|to fly
+å reise|to travel
+å besøke|to visit
+å møte|to meet
+å treffe|to meet, to hit
+å ringe|to call
+å sende|to send
+å bli|to become, to stay
+å hete|to be called
+å hente|to fetch
+å bringe|to bring
+å ta med|to bring along
+å kaste|to throw
+å trekke|to pull
+å skyve|to push
+å stoppe|to stop
+å hvile|to rest
+å slappe av|to relax
+å le|to laugh
+å gråte|to cry
+å smile|to smile
+å rope|to shout
+å hviske|to whisper
+å lytte|to listen
+å se på|to look at
+å føle|to feel
+å hate|to hate
+å håpe|to hope
+å love|to promise
+å mene|to think, to mean
+å klatre|to climb
+å dusje|to shower
+å lage|to make, to cook
+å bake|to bake
+å koke|to boil, to cook
+å steke|to fry
+å rengjøre|to clean
+å male|to paint
+å tegne|to draw
+å fotografere|to photograph
+å feire|to celebrate
+å invitere|to invite
+å takke|to thank
+å unnskylde|to excuse
+å regne|to rain, to calculate
+å snø|to snow
+å blåse|to blow
+å skinne|to shine
+å fryse|to freeze, to be cold
+å brenne|to burn
+å falle|to fall
+å slå|to hit
+å dø|to die
+å leve|to live
+å gifte seg|to get married
+å flytte|to move (house)
+å passe|to fit, to look after
+å prøve|to try
+å bestille|to order, to book
+å låne|to borrow, to lend
+å leie|to rent
+å eie|to own
+å bytte|to change, to swap
+å sjekke|to check
+å telle|to count
+å måle|to measure
+å veie|to weigh
+å tjene|to earn, to serve`),
+mid:P(`å anbefale|to recommend
 å avgjøre|to decide, to settle
 å bekrefte|to confirm
 å bidra|to contribute
@@ -99,6 +950,140 @@ var WORDS=`å anbefale|to recommend
 å nøle|to hesitate
 å skuffe|to disappoint
 å savne|to miss
+å akseptere|to accept
+å anta|to assume
+å arrangere|to arrange, to organise
+å avlyse|to cancel (an event)
+å avslutte|to finish, to end
+å avtale|to agree on, to arrange
+å behandle|to treat, to handle
+å beholde|to keep
+å beskrive|to describe
+å beskytte|to protect
+å bestemme|to decide
+å bety|to mean
+å diskutere|to discuss
+å erstatte|to replace
+å fjerne|to remove
+å foreslå|to suggest
+å forbedre|to improve
+å forberede|to prepare
+å forhindre|to prevent
+å fortsette|to continue
+å forvente|to expect
+å følge|to follow
+å gjette|to guess
+å godta|to accept
+å handle om|to be about
+å hindre|to prevent, to hinder
+å inkludere|to include
+å kreve|to demand, to require
+å lede|to lead
+å lykkes|to succeed
+å mislykkes|to fail
+å nevne|to mention
+å nyte|to enjoy
+å oppføre seg|to behave
+å oppleve|to experience
+å oppnå|to achieve
+å overraske|to surprise
+å planlegge|to plan
+å presentere|to present
+å produsere|to produce
+å reagere|to react
+å redusere|to reduce
+å respektere|to respect
+å samle|to collect
+å skape|to create
+å skille|to separate, to distinguish
+å slite|to struggle
+å spare|to save
+å stole på|to trust
+å støtte|to support
+å tilby|to offer
+å tillate|to allow
+å tvile|to doubt
+å utføre|to carry out, to perform
+å øke|to increase
+å angre|to regret
+å bekymre seg|to worry
+å bære|to carry
+å forelske seg|to fall in love
+å gjelde|to apply, to concern
+å delta|to participate
+å endre|to change
+å fullføre|to complete
+å fungere|to function, to work
+å føre til|to lead to
+å informere|to inform
+å klage|to complain
+å kontrollere|to check, to control
+å kjempe|to fight
+å lette|to ease, to lift
+å lide|to suffer
+å løse|to solve, to loosen
+å melde|to report, to announce
+å merke|to notice, to mark
+å minne om|to remind of
+å misforstå|to misunderstand
+å mangle|to lack
+å nekte|to refuse, to deny
+å notere|to note
+å overleve|to survive
+å overta|to take over
+å prioritere|to prioritise
+å protestere|to protest
+å rapportere|to report
+å rette|to correct, to direct
+å sikre|to secure, to ensure
+å si opp|to resign, to terminate
+å sørge for|to make sure, to provide
+å trives|to thrive, to enjoy oneself
+å true|to threaten
+å tåle|to tolerate, to stand
+å undersøke|to examine, to investigate
+å undervise|to teach
+å ødelegge|to destroy, to ruin
+å avbryte|to interrupt, to cancel
+å avvise|to reject, to turn away
+å bremse|to brake, to slow down
+å dekke|to cover
+å forlate|to leave, to abandon
+å forsvinne|to disappear
+å forlenge|to extend
+å kombinere|to combine
+å oppstå|to arise
+å påstå|to claim, to allege
+å tro på|to believe in
+å utvide|to expand
+å varsle|to notify, to warn
+å venne seg til|to get used to
+å virke|to seem, to work
+å bryte|to break
+å drive|to run, to operate
+å lagre|to store, to save
+å levere|to deliver
+å markere|to mark, to celebrate
+å mestre|to master, to cope with
+å motivere|to motivate
+å plassere|to place
+å spre|to spread
+å stemme|to vote, to be correct
+å stille opp|to show up, to help out
+å styre|to steer, to govern
+å kutte|to cut
+å kontakte|to contact
+å korrigere|to correct
+å konsentrere seg|to concentrate
+å kommunisere|to communicate
+å gjenta|to repeat
+å lure på|to wonder
+å lønne seg|to pay off
+å nærme seg|to approach
+å skjule|to hide, to conceal
+å skryte|to boast
+å teste|to test
+å bedre|to improve
 en erfaring|an experience, experience gained
 en opplevelse|an experience, an event you live through
 en mulighet|an opportunity, a possibility
@@ -110,162 +1095,33 @@ et samfunn|a society
 en holdning|an attitude
 en grunn|a reason
 en følelse|a feeling
-en hensikt|a purpose
 en fordel|an advantage
 en ulempe|a disadvantage
 et tilbud|an offer
 en søknad|an application
-en konsekvens|a consequence
 et behov|a need
 en vane|a habit
 et ansvar|a responsibility
-en påstand|a claim
 en mening|an opinion, a meaning
-en vurdering|an assessment
 et nabolag|a neighbourhood
-tydelig|clear, obvious
-nødvendig|necessary
-tilgjengelig|available
-forskjellig|different, various
-alvorlig|serious
-vanlig|common, usual
-sannsynlig|likely, probable
-heldigvis|fortunately
-vanligvis|usually
-stort sett|mostly, by and large
-likevel|nevertheless, still
-imidlertid|however
-dessuten|besides, moreover
-til tross for|despite
-på grunn av|because of
-i stedet for|instead of
-sammenlignet med|compared with
-å akseptere|to accept
-å angripe|to attack
-å anta|to assume
-å arrangere|to arrange, to organise
-å avlyse|to cancel (an event)
-å avslutte|to finish, to end
-å avtale|to agree on, to arrange
-å bearbeide|to process, to work on
-å begrense|to limit
-å behandle|to treat, to handle
-å beholde|to keep
-å beskrive|to describe
-å beskytte|to protect
-å bestemme|to decide
-å bety|to mean
-å betrakte|to regard
-å bevare|to preserve
-å bevise|to prove
-å diskutere|to discuss
-å erstatte|to replace
-å etablere|to establish
-å fastslå|to establish, to determine
-å fjerne|to remove
-å foreslå|to suggest
-å forbedre|to improve
-å forberede|to prepare
-å forhindre|to prevent
-å forstyrre|to disturb
-å fortsette|to continue
-å forvente|to expect
-å følge|to follow
-å gjenkjenne|to recognise
-å gjette|to guess
-å godta|to accept
-å handle om|to be about
-å hevde|to claim, to assert
-å hindre|to prevent, to hinder
-å innrømme|to admit
-å inkludere|to include
-å kreve|to demand, to require
-å kritisere|to criticise
-å lede|to lead
-å lykkes|to succeed
-å mislykkes|to fail
-å nevne|to mention
-å nyte|to enjoy
-å observere|to observe
-å omfatte|to include, to cover
-å oppfatte|to perceive, to understand
-å oppføre seg|to behave
-å oppgi|to state, to give up
-å oppleve|to experience
-å oppnå|to achieve
-å opprette|to create, to set up
-å oppsummere|to summarise
-å overbevise|to convince
-å overraske|to surprise
-å overvinne|to overcome
-å planlegge|to plan
-å presentere|to present
-å produsere|to produce
-å regne med|to count on, to expect
-å reagere|to react
-å redusere|to reduce
-å representere|to represent
-å respektere|to respect
-å risikere|to risk
-å samle|to collect
-å skape|to create
-å skille|to separate, to distinguish
-å slite|to struggle
-å spare|to save
-å stole på|to trust
-å strebe etter|to strive for
-å støtte|to support
-å tilby|to offer
-å tilpasse|to adapt
-å tillate|to allow
-å tvile|to doubt
-å utføre|to carry out, to perform
-å utforske|to explore
-å utnytte|to make use of, to exploit
-å vedta|to adopt, to pass (a decision)
-å velge|to choose
-å vise|to show
-å vurdere|to consider, to assess
-å øke|to increase
-å ønske|to wish, to want
-å angre|to regret
-å beundre|to admire
-å bekymre seg|to worry
-å bære|to carry
-å erkjenne|to acknowledge
-å fordele|to distribute
-å forelske seg|to fall in love
-å grunnlegge|to found
-å gjelde|to apply, to concern
-å imponere|to impress
 en avgjørelse|a decision
 en beslutning|a decision, a resolution
-en bestemmelse|a regulation, a provision
 en betydning|a meaning, significance
 en bedrift|a company, a business
 en bekymring|a worry
 en beskrivelse|a description
-en bevegelse|a movement
-et bevis|a proof, evidence
 en bruker|a user
-en egenskap|a characteristic, a property
 en eier|an owner
-et eksempel|an example
-en etterspørsel|demand
-en fare|a danger
-en feil|a mistake, a fault
 en forandring|a change
 en forbindelse|a connection
 et forbud|a ban
 en forening|an association
 en forklaring|an explanation
 en forsikring|insurance
-en forskning|research
 en forventning|an expectation
 en fremtid|a future
 en frihet|a freedom
 et fellesskap|a community
-en forhandling|a negotiation
 en frist|a deadline
 et gjennomsnitt|an average
 en hendelse|an incident, an event
@@ -274,30 +1130,20 @@ en hverdag|everyday life
 en interesse|an interest
 en kilde|a source
 en kunnskap|knowledge
-en kritikk|a criticism
 en kultur|a culture
 en kvalitet|a quality
-en lønn|a salary
 en makt|power
 en metode|a method
 et miljø|an environment
 en mangel|a lack, a shortage
 et mål|a goal, a measure
-en omstendighet|a circumstance
-en oppgave|a task, an assignment
-en oppfatning|a perception, an opinion
-en oppførsel|behaviour
 en ordning|an arrangement, a scheme
 en plikt|a duty
-en pris|a price, a prize
 en prosess|a process
-et resultat|a result
 en rettighet|a right
-et rykte|a rumour, a reputation
 en sak|a matter, a case
 en samtale|a conversation
 et samarbeid|cooperation
-en sammenheng|a connection, a context
 en situasjon|a situation
 et skritt|a step
 en spenning|tension, excitement
@@ -316,93 +1162,215 @@ en tilstand|a condition, a state
 en undersøkelse|a survey, an investigation
 en utdanning|an education
 en utvikling|a development
-en virksomhet|a business, an activity
 en virkelighet|a reality
 en vekst|growth
 en verdi|a value
 et vedtak|a decision (formal)
-en virkning|an effect
 en årsak|a cause
-en øvelse|an exercise
 en arbeidsgiver|an employer
-en arbeidstaker|an employee
-en avtale|an agreement, an appointment
-en bolig|a home, housing
 en borger|a citizen
 en inntekt|an income
 en utgift|an expense
-en regning|a bill
 en skatt|a tax, a treasure
 en økonomi|an economy
 en regjering|a government
-et valg|an election, a choice
 en lov|a law
-en domstol|a court
 en politiker|a politician
-en nyhet|a piece of news
-en avis|a newspaper
 en overskrift|a headline
 en debatt|a debate
-en ytringsfrihet|freedom of speech
-et innlegg|a contribution, a post, a speech
 en ferdighet|a skill
-et fag|a subject, a trade
-en eksamen|an exam
-et kurs|a course
-et språk|a language
 en forelesning|a lecture
-en oppskrift|a recipe
 en husleie|rent
-en utleier|a landlord
-en leietaker|a tenant
 et lån|a loan
 en gjeld|debt
 en kontrakt|a contract
-en erstatning|compensation
 en skade|damage, an injury
-en ulykke|an accident
-en pasient|a patient
-en behandling|a treatment
 en smerte|a pain
 en sykdom|an illness
-en søvn|sleep
-en kropp|a body
+et alternativ|an alternative
+en analyse|an analysis
+en anbefaling|a recommendation
+en ansettelse|an employment, a hiring
+en avgift|a fee, a duty
+en avdeling|a department
+et begrep|a concept, a term
+en begivenhet|an event
+en beskjed|a message, a notice
+et bidrag|a contribution
+en bransje|an industry, a sector
+et budsjett|a budget
+en endring|a change
+en fiende|an enemy
+et flertall|a majority
+en forfatter|an author
+et forslag|a proposal
+et forsøk|an attempt, an experiment
+en fremgang|progress
+en generasjon|a generation
+en identitet|an identity
+en industri|an industry
+en kampanje|a campaign
+en klage|a complaint
+en kommune|a municipality
+en konflikt|a conflict
+en konkurranse|a competition
+en kostnad|a cost
+en krise|a crisis
+et krav|a demand, a requirement
+en leder|a leader, a manager
+en lykke|happiness, luck
+en misforståelse|a misunderstanding
+en nedgang|a decline
+et område|an area, a field
+en opplysning|a piece of information
+en oppsigelse|a notice of termination, a resignation
+en organisasjon|an organisation
+et perspektiv|a perspective
+et prosjekt|a project
+en rapport|a report
+en reaksjon|a reaction
+en rekke|a series, a row
+en rolle|a role
+en rutine|a routine
+en sammenligning|a comparison
+en skuffelse|a disappointment
+en skyld|guilt, blame
+en sjanse|a chance
+en slutning|a conclusion
+en strategi|a strategy
+en stund|a while
+en teknologi|technology
+et tilfelle|a case, an instance
+en tilgang|access
+et tiltak|a measure, an initiative
+en trend|a trend
+en tvil|doubt
+en uenighet|a disagreement
+en ungdom|a young person, youth
+en utsikt|a view, an outlook
+en vanskelighet|a difficulty
+en vilje|will, willingness
+en vitenskap|a science
+et øyeblikk|a moment
+en økning|an increase
+en diagnose|a diagnosis
+et symptom|a symptom
+en infeksjon|an infection
+en operasjon|an operation
+en resept|a prescription
+en allergi|an allergy
+en vaksine|a vaccine
+en muskel|a muscle
+en hjerne|a brain
+et kosthold|a diet
+en depresjon|depression
+en angst|anxiety
+et klima|a climate
+en forurensning|pollution
+en energi|energy
+en ressurs|a resource
+et landskap|a landscape
+en fjord|a fjord
+en innsjø|a lake
+en kyst|a coast
+en flom|a flood
+et avfall|waste
+en gjenvinning|recycling
+en art|a species
+en applikasjon|an application, an app
+et nettverk|a network
+en oppdatering|an update
+en strøm|a current, electricity
+en teknikk|a technique
+en oppfinnelse|an invention
+en arbeidsplass|a workplace
+en ansatt|an employee
+en karriere|a career
+en kompetanse|competence, expertise
+en pensjon|a pension
+en permisjon|leave of absence
+en likestilling|equality
+en innvandring|immigration
+en fattigdom|poverty
+en straff|a punishment
+en rettssak|a court case
+et vitne|a witness
+et fengsel|a prison
+en flyktning|a refugee
+et parti|a political party
+en sorg|grief, sorrow
+et sinne|anger
+en skam|shame
+en tilfredshet|satisfaction
+en usikkerhet|uncertainty
+et vennskap|a friendship
+et ekteskap|a marriage
+en skilsmisse|a divorce
+en barndom|childhood
+en forståelse|understanding
+en tanke|a thought
+en hukommelse|memory (the faculty)
+en selvtillit|self-confidence
+en oppvekst|upbringing, growing up
+en fred|peace
+tydelig|clear, obvious
+nødvendig|necessary
+tilgjengelig|available
+alvorlig|serious
+sannsynlig|likely, probable
+likevel|nevertheless, still
+imidlertid|however
+dessuten|besides, moreover
+til tross for|despite
+på grunn av|because of
+i stedet for|instead of
+egentlig|actually, really
+faktisk|actually, in fact
+forresten|by the way
+foreløpig|for now, provisional
+fremdeles|still
+helst|preferably
+i hvert fall|at least, in any case
+midlertidig|temporary
+muligens|possibly
+nemlig|namely, you see
+noensinne|ever
+nå som|now that
+selv om|even though, although
+som regel|as a rule
+totalt|totally, in total
+trolig|probably
+uansett|regardless, anyway
+vel|well, I suppose
+ellers|otherwise, else
+altså|that is, so, thus
+i tillegg|in addition
+i forhold til|in relation to
+ifølge|according to
+blant annet|among other things
+først og fremst|first and foremost
+etter hvert|gradually, eventually
 aktuell|current, relevant
-alminnelig|ordinary, general
 avhengig|dependent
 bekymret|worried
-beskjeden|modest
 betydelig|considerable
 bevisst|conscious, deliberate
 dyktig|skilled, capable
 effektiv|efficient
-enkel|simple
-ensom|lonely
-forsiktig|careful
-fornøyd|satisfied
-fremmed|foreign, strange
 gammeldags|old-fashioned
 generell|general
-gjennomsnittlig|average
 grei|fine, decent
-hensiktsmessig|appropriate, practical
 ekte|genuine, real
 irriterende|annoying
-kjent|known, familiar
-kjedelig|boring
 klok|wise
 knapp|scarce, tight
-kompleks|complex
 konkret|concrete
 kritisk|critical
 krevende|demanding
-lojal|loyal
 lovlig|legal
 misfornøyd|dissatisfied
 moden|mature
 motivert|motivated
-naturlig|natural
-nyttig|useful
 nøyaktig|exact, precise
 oppmerksom|attentive, aware
 overraskende|surprising
@@ -411,70 +1379,182 @@ pålitelig|reliable
 rimelig|reasonable, fairly priced
 risikabel|risky
 selvstendig|independent
-sikker|sure, safe
 skjult|hidden
-streng|strict
-spesiell|special, particular
 stabil|stable
-svak|weak
-sjelden|rare, seldom
 synlig|visible
 tilfeldig|random, accidental
 tidligere|earlier, former
 tilstrekkelig|sufficient
-trygg|safe, secure
-travel|busy
 uavhengig|independent
 uendelig|endless, infinite
 uheldig|unlucky, unfortunate
-umulig|impossible
 uenig|disagreeing
 uventet|unexpected
 usikker|uncertain
 utmerket|excellent
 verdifull|valuable
-ærlig|honest
-egentlig|actually, really
-faktisk|actually, in fact
-forresten|by the way
-foreløpig|for now, provisional
-fremdeles|still
+ansvarlig|responsible
+avgjørende|decisive, crucial
+engasjert|engaged, committed
+fleksibel|flexible
+fortvilet|desperate
+følsom|sensitive
+intens|intense
+kunstig|artificial
+livlig|lively
+lønnsom|profitable
+mistenkelig|suspicious
+nysgjerrig|curious
+nøytral|neutral
+offentlig|public
+opprinnelig|original, initial
+overbevist|convinced
+realistisk|realistic
+relevant|relevant
+rettferdig|fair, just
+selvsikker|self-confident
+seriøs|serious, earnest
+skeptisk|sceptical
+tolerant|tolerant
+tålmodig|patient
+urettferdig|unfair
+uskyldig|innocent
+utrolig|incredible
+varig|lasting
+arbeidsom|hardworking
+avslappet|relaxed
+bekvem|comfortable
+elendig|miserable, dreadful
+forvirret|confused
+fremragende|outstanding
+fysisk|physical
+hjelpsom|helpful
+hektisk|hectic
+ivrig|eager
+kreativ|creative
+kronisk|chronic
+mental|mental
+pinlig|embarrassing
+presis|precise
+psykisk|mental, psychological
+sjenert|shy
+slitsom|tiring
+takknemlig|grateful
+tidkrevende|time-consuming
+tydeligvis|evidently
+umiddelbar|immediate
+upålitelig|unreliable
+utålmodig|impatient
+utmattet|exhausted
+verdig|dignified, worthy
+vitenskapelig|scientific
+bokstavelig talt|literally
+derimot|on the other hand
+i så fall|in that case
+på en måte|in a way
+videre|further, onward
+ytterligere|further, additional
+ved hjelp av|by means of
+så å si|so to speak
+spent|excited, tense
+naturlig|natural
+praktisk|practical
+privat|private
+stolt|proud
+modig|brave
+høflig|polite
+urolig|restless, worried
+heller|rather, instead
+vanligvis|usually
+nylig|recently
+iblant|sometimes
+innen|within, by
+så lenge|as long as
+på nytt|again, anew`),
+adv:P(`en hensikt|a purpose
+en konsekvens|a consequence
+en påstand|a claim
+en vurdering|an assessment
+heldigvis|fortunately
+stort sett|mostly, by and large
+sammenlignet med|compared with
+å angripe|to attack
+å bearbeide|to process, to work on
+å begrense|to limit
+å betrakte|to regard
+å bevare|to preserve
+å bevise|to prove
+å etablere|to establish
+å fastslå|to establish, to determine
+å forstyrre|to disturb
+å gjenkjenne|to recognise
+å hevde|to claim, to assert
+å innrømme|to admit
+å kritisere|to criticise
+å observere|to observe
+å omfatte|to include, to cover
+å oppfatte|to perceive, to understand
+å oppgi|to state, to give up
+å opprette|to create, to set up
+å oppsummere|to summarise
+å overbevise|to convince
+å overvinne|to overcome
+å regne med|to count on, to expect
+å representere|to represent
+å risikere|to risk
+å strebe etter|to strive for
+å tilpasse|to adapt
+å utforske|to explore
+å utnytte|to make use of, to exploit
+å vedta|to adopt, to pass (a decision)
+å vurdere|to consider, to assess
+å beundre|to admire
+å erkjenne|to acknowledge
+å fordele|to distribute
+å grunnlegge|to found
+å imponere|to impress
+en bestemmelse|a regulation, a provision
+en bevegelse|a movement
+et bevis|a proof, evidence
+en egenskap|a characteristic, a property
+en etterspørsel|demand
+en forskning|research
+en forhandling|a negotiation
+en kritikk|a criticism
+en omstendighet|a circumstance
+en oppfatning|a perception, an opinion
+en oppførsel|behaviour
+et rykte|a rumour, a reputation
+en sammenheng|a connection, a context
+en virksomhet|a business, an activity
+en virkning|an effect
+en arbeidstaker|an employee
+en domstol|a court
+en ytringsfrihet|freedom of speech
+et innlegg|a contribution, a post, a speech
+en utleier|a landlord
+en leietaker|a tenant
+en erstatning|compensation
+en behandling|a treatment
+alminnelig|ordinary, general
+beskjeden|modest
+gjennomsnittlig|average
+hensiktsmessig|appropriate, practical
+kompleks|complex
+lojal|loyal
 gradvis|gradually
-helst|preferably
 hovedsakelig|mainly
-i hvert fall|at least, in any case
 innimellom|now and then
-midlertidig|temporary
-muligens|possibly
-nemlig|namely, you see
-noensinne|ever
-nå som|now that
-omtrent|approximately
 særlig|particularly, especially
-selv om|even though, although
-som regel|as a rule
 tilsynelatende|apparently
-totalt|totally, in total
-trolig|probably
-uansett|regardless, anyway
-vel|well, I suppose
-ellers|otherwise, else
-altså|that is, so, thus
 dermed|thereby, thus
 følgelig|consequently
 likeledes|likewise
-i tillegg|in addition
-i forhold til|in relation to
 med hensyn til|with regard to
-ifølge|according to
-blant annet|among other things
 for øvrig|incidentally, for the rest
 på den ene siden|on the one hand
 på den andre siden|on the other hand
 i motsetning til|in contrast to
-til slutt|finally, in the end
-først og fremst|first and foremost
-etter hvert|gradually, eventually
 å abonnere|to subscribe
 å adlyde|to obey
 å anke|to appeal
@@ -482,10 +1562,8 @@ etter hvert|gradually, eventually
 å anskaffe|to acquire
 å anslå|to estimate
 å argumentere|to argue, to make a case
-å avbryte|to interrupt, to cancel
 å avdekke|to uncover, to reveal
 å avklare|to clarify, to settle
-å avvise|to reject, to turn away
 å avvike|to deviate
 å bekjempe|to combat
 å beklage|to regret, to apologise for
@@ -497,28 +1575,18 @@ etter hvert|gradually, eventually
 å bestå|to pass (an exam), to consist
 å bestride|to dispute
 å binde|to bind, to tie
-å bremse|to brake, to slow down
-å dekke|to cover
-å delta|to participate
 å dømme|to judge, to sentence
-å endre|to change
 å engasjere seg|to get involved
 å erfare|to learn from experience
 å fastsette|to set, to fix
 å fatte|to grasp, to make (a decision)
 å fordømme|to condemn
-å forlenge|to extend
-å forlate|to leave, to abandon
 å formulere|to formulate
 å forsikre|to assure, to insure
 å forsvare|to defend
-å forsvinne|to disappear
 å forutse|to foresee
 å forutsette|to presuppose, to assume
 å frigjøre|to free, to release
-å fullføre|to complete
-å fungere|to function, to work
-å føre til|to lead to
 å gjennomgå|to go through, to review
 å gjenopprette|to restore
 å gripe inn|to intervene
@@ -527,266 +1595,112 @@ etter hvert|gradually, eventually
 å henvise til|to refer to
 å identifisere|to identify
 å ignorere|to ignore
-å informere|to inform
 å insistere|to insist
 å investere|to invest
-å klage|to complain
-å klare|to manage
-å kombinere|to combine
-å kontrollere|to check, to control
-å kjempe|to fight
 å legge til rette for|to facilitate
-å lette|to ease, to lift
-å lide|to suffer
-å løse|to solve, to loosen
 å medføre|to entail
-å melde|to report, to announce
-å merke|to notice, to mark
-å minne om|to remind of
-å misforstå|to misunderstand
-å mangle|to lack
-å nekte|to refuse, to deny
-å notere|to note
-å nå|to reach
 å offentliggjøre|to make public, to publish
 å opplyse|to inform, to state
 å oppmuntre|to encourage
-å oppstå|to arise
 å overføre|to transfer
 å overlate|to leave to, to hand over
-å overleve|to survive
-å overta|to take over
-å prioritere|to prioritise
-å protestere|to protest
 å påpeke|to point out
-å påstå|to claim, to allege
-å rapportere|to report
-å rette|to correct, to direct
 å revidere|to revise
-å rydde|to tidy
 å satse på|to bet on, to focus on
-å sikre|to secure, to ensure
-å si opp|to resign, to terminate
 å sitere|to quote
-å sørge for|to make sure, to provide
-å trives|to thrive, to enjoy oneself
-å true|to threaten
-å tåle|to tolerate, to stand
-å undersøke|to examine, to investigate
-å undervise|to teach
 å understreke|to underline, to emphasise
 å utelukke|to rule out, to exclude
 å utøve|to exercise, to practise
 å verdsette|to value, to appreciate
 å vedlikeholde|to maintain
 å vekke|to wake, to arouse
-å ødelegge|to destroy, to ruin
 å åpenbare|to reveal
-en alder|age
-et alternativ|an alternative
-en analyse|an analysis
-en anbefaling|a recommendation
 en anklage|an accusation
-en ansettelse|an employment, a hiring
-en avgift|a fee, a duty
-en avdeling|a department
 et avvik|a deviation
 en begrensning|a limitation
-et begrep|a concept, a term
-en begivenhet|an event
 en bekreftelse|a confirmation
 en belastning|a strain, a burden
 en beredskap|preparedness
-en beskjed|a message, a notice
-et bidrag|a contribution
-en bransje|an industry, a sector
-et budsjett|a budget
 et demokrati|a democracy
 en dom|a verdict, a judgement
 en drøfting|a discussion
-en endring|a change
 en enighet|an agreement
 en etikk|ethics
-en fiende|an enemy
-et flertall|a majority
 et mindretall|a minority
-en forfatter|an author
-et forslag|a proposal
-et forsøk|an attempt, an experiment
 en fortid|a past
 en forutsetning|a prerequisite
-en fremgang|progress
 et fremskritt|an advance, a step forward
-en generasjon|a generation
 et gode|a benefit, a good
-en grense|a border, a limit
-en gruppe|a group
 et hensyn|a consideration
-en historie|a story, history
 et hjelpemiddel|an aid, a tool
 et hull|a hole, a gap
-en idé|an idea
-en identitet|an identity
-en industri|an industry
 et initiativ|an initiative
 en innvandrer|an immigrant
 en innvirkning|an influence
 et inntrykk|an impression
-en kampanje|a campaign
 en kapasitet|a capacity
-en klage|a complaint
-en kommune|a municipality
-en konflikt|a conflict
-en konkurranse|a competition
 en konkurrent|a competitor
-en kontakt|a contact
-en kostnad|a cost
-en krise|a crisis
-et krav|a demand, a requirement
-en kunde|a customer
 en ledelse|management, leadership
-en leder|a leader, a manager
 en lidelse|a condition, a suffering
-en lykke|happiness, luck
-et medlem|a member
-en melding|a message
-en misforståelse|a misunderstanding
 et motiv|a motive
 en motstand|resistance
 en motsetning|a contrast, an opposite
-en nedgang|a decline
 en norm|a norm
 en nødvendighet|a necessity
 en omsorg|care
-et område|an area, a field
-en opplysning|a piece of information
 en opplæring|training
 en oppmerksomhet|attention
-en oppsigelse|a notice of termination, a resignation
 en opposisjon|an opposition
-en organisasjon|an organisation
 en overgang|a transition
-en pause|a break
-et perspektiv|a perspective
 en prioritet|a priority
-et prosjekt|a project
 en påvirkning|an influence
-en rapport|a report
-en reaksjon|a reaction
 en reform|a reform
-en regel|a rule
-en rekke|a series, a row
-en rolle|a role
-en rutine|a routine
-en sammenligning|a comparison
 en sammensetning|a composition
-et sentrum|a centre
-en skuffelse|a disappointment
-en skyld|guilt, blame
-en sjanse|a chance
-en slutning|a conclusion
-en stemme|a voice, a vote
-en strategi|a strategy
 en struktur|a structure
-en stund|a while
-et tegn|a sign
-en teknologi|technology
 en tendens|a tendency
 en terskel|a threshold
-et tilfelle|a case, an instance
-en tilgang|access
 en tilknytning|a connection, an attachment
-et tiltak|a measure, an initiative
 et tilskudd|a grant, a supplement
 en tolkning|an interpretation
-en trend|a trend
-en tvil|doubt
-en uenighet|a disagreement
-en ungdom|a young person, youth
 en utgave|an edition
-en utsikt|a view, an outlook
 et utslag|a result, an effect
 en utvidelse|an expansion
-en vanskelighet|a difficulty
 en velferd|welfare
-en vilje|will, willingness
-en vitenskap|a science
 en ytelse|performance, a benefit
-et øyeblikk|a moment
 en ære|honour
-en økning|an increase
 aggressiv|aggressive
 anerkjent|recognised, acclaimed
-ansvarlig|responsible
 arrogant|arrogant
-avgjørende|decisive, crucial
-bred|broad
 eksisterende|existing
 ekstrem|extreme
 enestående|unique, outstanding
-engasjert|engaged, committed
 etisk|ethical
-fleksibel|flexible
-fortvilet|desperate
 fremtredende|prominent
-følsom|sensitive
 gjennomsiktig|transparent
 hensynsfull|considerate
-høflig|polite
 innflytelsesrik|influential
-intens|intense
 klar over|aware of
-kunstig|artificial
 langvarig|long-lasting
-livlig|lively
-lønnsom|profitable
-mistenkelig|suspicious
-modig|brave
-nysgjerrig|curious
-nøytral|neutral
 omfattende|extensive
-offentlig|public
-opprinnelig|original, initial
-overbevist|convinced
 overfladisk|superficial
-privat|private
-realistisk|realistic
-relevant|relevant
-rettferdig|fair, just
-selvsikker|self-confident
-seriøs|serious, earnest
-skeptisk|sceptical
-stolt|proud
-tolerant|tolerant
 tilbakeholden|reserved
 tvilsom|doubtful
-tålmodig|patient
-ukjent|unknown
-urettferdig|unfair
-uskyldig|innocent
 utbredt|widespread
 utholdende|persistent, enduring
-utrolig|incredible
-varig|lasting
 vedvarende|continuing, persistent
 vesentlig|essential, significant
 vågal|daring
-ennå|yet, still
-etterpå|afterwards
 fremover|forward, from now on
 for tiden|at the moment
-heller|rather, instead
 helt og holdent|entirely
 i alle fall|in any case
 i det hele tatt|at all
 i det minste|at least
 i og for seg|in itself, basically
 i virkeligheten|in reality
-iblant|sometimes
 ikke minst|not least
 imens|meanwhile
 langt på vei|largely
-nylig|recently
 for så vidt|as far as that goes
 nettopp|exactly, just
 på forhånd|in advance
@@ -799,60 +1713,39 @@ stadig|constantly, increasingly
 så vidt|barely
 tross alt|after all
 unntatt|except
-ved siden av|next to, in addition to
 åpenbart|obviously
 enten … eller|either … or
 både … og|both … and
 ikke bare … men også|not only … but also
 jo … desto|the … the
 med mindre|unless
-så lenge|as long as
 omsider|at last
 underveis|along the way
-sammen med|together with
-innen|within, by
 å anstrenge seg|to make an effort
-å bedre|to improve
 å dempe|to dampen, to reduce
-å dele|to share, to divide
 å demonstrere|to demonstrate
 å erklære|to declare
 å fordype seg|to immerse oneself
 å forfølge|to pursue
 å forhandle|to negotiate
 å forstørre|to enlarge
-å gjenta|to repeat
 å gjøre rede for|to account for
 å granske|to scrutinise
 å gå inn for|to advocate, to support
 å helbrede|to cure
 å kartlegge|to map out, to survey
 å klassifisere|to classify
-å kommunisere|to communicate
 å konkludere|to conclude
-å konsentrere seg|to concentrate
-å kontakte|to contact
-å korrigere|to correct
-å kutte|to cut
-å lagre|to store, to save
 å lansere|to launch
 å legge til|to add
 å legge vekt på|to emphasise
-å levere|to deliver
 å lokke|to lure, to tempt
-å lure på|to wonder
 å lære opp|to train
-å lønne seg|to pay off
-å markere|to mark, to celebrate
-å mestre|to master, to cope with
-å motivere|to motivate
-å nærme seg|to approach
 å omgi|to surround
 å omstille seg|to adapt, to restructure
 å opprettholde|to maintain, to uphold
 å oppsøke|to seek out, to visit
 å overholde|to comply with
-å plassere|to place
 å praktisere|to practise
 å publisere|to publish
 å påføre|to inflict
@@ -861,93 +1754,34 @@ innen|within, by
 å revurdere|to reconsider
 å se bort fra|to disregard
 å skjerpe|to sharpen, to tighten
-å skjule|to hide, to conceal
-å skryte|to boast
 å slå fast|to state firmly, to establish
-å spre|to spread
-å stemme|to vote, to be correct
-å stille opp|to show up, to help out
 å strekke seg|to stretch, to extend
-å styre|to steer, to govern
-å teste|to test
 å tolke|to interpret
-å tro på|to believe in
 å tviholde på|to cling to
 å utgjøre|to constitute, to make up
 å utløse|to trigger
-å utvide|to expand
 å utarbeide|to draw up, to prepare
-å varsle|to notify, to warn
-å venne seg til|to get used to
 å verne|to protect
-å virke|to seem, to work
 å yte|to give, to provide
 å ane|to suspect, to sense
-å bryte|to break
-å drive|to run, to operate
 å fastholde|to maintain, to insist
-en diagnose|a diagnosis
-et symptom|a symptom
-en infeksjon|an infection
-en operasjon|an operation
-en medisin|a medicine
-en resept|a prescription
-en allergi|an allergy
 en bivirkning|a side effect
-en vaksine|a vaccine
 et blodtrykk|blood pressure
-en muskel|a muscle
 et ledd|a joint, a link
-en rygg|a back
-en hjerne|a brain
-et hjerte|a heart
 en lunge|a lung
 en rehabilitering|rehabilitation
-en trening|training, exercise
-et kosthold|a diet
 en søvnmangel|lack of sleep
-en depresjon|depression
-en angst|anxiety
 en tretthet|tiredness
-et klima|a climate
-en forurensning|pollution
 et utslipp|an emission, a discharge
-en energi|energy
-en ressurs|a resource
 en bærekraft|sustainability
-en natur|nature
-et landskap|a landscape
-en skog|a forest
-et fjell|a mountain
-en fjord|a fjord
 en bre|a glacier
-en elv|a river
-en innsjø|a lake
-et hav|a sea, an ocean
-en kyst|a coast
-en storm|a storm
-en flom|a flood
 en tørke|a drought
-et avfall|waste
-en gjenvinning|recycling
 et økosystem|an ecosystem
-en art|a species
 en utryddelse|extinction
 et vern|protection
-et program|a program
-en applikasjon|an application, an app
-et nettverk|a network
 en database|a database
 en sikkerhetskopi|a backup
-et passord|a password
-en oppdatering|an update
 en tilkobling|a connection (technical)
-en skjerm|a screen
-en strøm|a current, electricity
-et batteri|a battery
-en maskin|a machine
-en teknikk|a technique
-en oppfinnelse|an invention
 en innovasjon|an innovation
 en utvikler|a developer
 en algoritme|an algorithm
@@ -955,159 +1789,73 @@ kunstig intelligens|artificial intelligence
 en digitalisering|digitalisation
 et personvern|privacy
 en overvåking|surveillance
-en arbeidsplass|a workplace
 en arbeidsmengde|a workload
-en ansatt|an employee
-en sjef|a boss
-en kollega|a colleague
-en karriere|a career
-en kompetanse|competence, expertise
-en pensjon|a pension
-en permisjon|leave of absence
 en sykemelding|a sick note
 en overtid|overtime
-en likestilling|equality
 en diskriminering|discrimination
 en integrering|integration
-en innvandring|immigration
 en rasisme|racism
-en fattigdom|poverty
 en ulikhet|inequality
 en arbeidsløshet|unemployment
 en kriminalitet|crime (in general)
-en straff|a punishment
-en rettssak|a court case
-et vitne|a witness
 en forbrytelse|a crime, an offence
 et lovbrudd|a violation of the law
-et fengsel|a prison
-en krig|a war
-en fred|peace
-en flyktning|a refugee
 en bistand|aid, assistance
 en utenrikspolitikk|foreign policy
 en folkeavstemning|a referendum
 en velger|a voter
-et parti|a political party
 en koalisjon|a coalition
 en statsminister|a prime minister
-en kjærlighet|love
-en sorg|grief, sorrow
-en glede|joy
-et sinne|anger
-en skam|shame
 en stolthet|pride
 en misunnelse|envy
-en tilfredshet|satisfaction
-en usikkerhet|uncertainty
 en ensomhet|loneliness
-et vennskap|a friendship
-et ekteskap|a marriage
-en skilsmisse|a divorce
-en barndom|childhood
 en alderdom|old age
-en oppvekst|upbringing, growing up
 en tilhørighet|belonging
-en forståelse|understanding
 en tålmodighet|patience
 en ydmykhet|humility
-en selvtillit|self-confidence
-en hukommelse|memory (the faculty)
-en tanke|a thought
-en drøm|a dream
 en erindring|a recollection
 en fantasi|imagination
 absolutt|absolute, absolutely
-arbeidsom|hardworking
-avslappet|relaxed
-bekvem|comfortable
-dyp|deep
 dyster|gloomy
 eksklusiv|exclusive
-elendig|miserable, dreadful
-fantastisk|fantastic
-farlig|dangerous
-forferdelig|terrible
-forelsket|in love
-forvirret|confused
-fremragende|outstanding
-fysisk|physical
 følgende|following
 gjerrig|stingy
 hensynsløs|ruthless
-hjelpsom|helpful
-heldig|lucky
-hektisk|hectic
 iherdig|persistent, diligent
 inderlig|sincere, heartfelt
-ivrig|eager
-kreativ|creative
-kronisk|chronic
-lat|lazy
 lunken|lukewarm
-lykkelig|happy
-mental|mental
 mektig|powerful
 nedslående|disheartening
-nervøs|nervous
 nøktern|sober, down-to-earth
-pinlig|embarrassing
-praktisk|practical
-presis|precise
-psykisk|mental, psychological
-rolig|calm
 saklig|factual, objective
-sjenert|shy
-sint|angry
 skjør|fragile
-slitsom|tiring
-spent|excited, tense
-takknemlig|grateful
-tidkrevende|time-consuming
-tung|heavy
-tydeligvis|evidently
 tålelig|tolerable
-umiddelbar|immediate
-upålitelig|unreliable
-urolig|restless, worried
-utålmodig|impatient
-utmattet|exhausted
 varsom|careful, cautious
-verdig|dignified, worthy
-vitenskapelig|scientific
-bokstavelig talt|literally
-derimot|on the other hand
 dels … dels|partly … partly
 gang på gang|time and again
 i en viss grad|to a certain extent
 i likhet med|like, in common with
 i løpet av|during, in the course of
 i samsvar med|in accordance with
-i så fall|in that case
 innenfor|within, inside
 nærmest|almost, nearest
 oftest|most often
-på nytt|again, anew
 på ingen måte|by no means
-på en måte|in a way
 rundt omkring|around, here and there
 sammenhengende|continuous
 temmelig|rather, fairly
 tidvis|at times
 uten videre|without further ado
-ytterligere|further, additional
-videre|further, onward
 visstnok|reportedly, apparently
-så å si|so to speak
 som følge av|as a result of
-ved hjelp av|by means of
 overfor|towards, opposite
 fra og med|from (and including)
-til og med|even`.split("\n").map(function(l){var a=l.split("|");return{no:a[0],en:a[1]}});
+til og med|even`)
+};
 
 function $(id){return document.getElementById(id)}
-var stage=$("stage"),area=$("area"),deck=$("deck"),menu=$("menu"),page=$("page");
-var order=[],cards={},i=0,CW=300,CH=420,VH=window.innerHeight;
+var stage=$("stage"),area=$("area"),deck=$("deck"),menu=$("menu"),page=$("page"),start=$("start");
+var level=null,order=[],cards={},i=0,CW=300,CH=420,VH=window.innerHeight;
 var ST=[
   {x:0,y:0,r:0,s:1,o:1},
   {x:5,y:15,r:-2.4,s:.962,o:1},
@@ -1115,7 +1863,7 @@ var ST=[
   {x:-6,y:29,r:2.6,s:.924,o:0}
 ];
 function shuffle(){
-  order=WORDS.slice();
+  order=LEVELS[level].slice();
   for(var k=order.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=order[k];order[k]=order[j];order[j]=t}
 }
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -1147,17 +1895,20 @@ function makeCard(k){
     el.querySelector(".en").textContent=order[k].en;
   }else{
     el.className="card end";
-    el.innerHTML='<div class="no">Deck complete</div><div class="en"></div><button class="btn">Shuffle and start again</button>';
+    el.innerHTML='<div class="no">Deck complete</div><div class="en"></div><button class="btn">Shuffle and start again</button><button class="btn alt">Change level</button>';
     el.querySelector(".en").textContent="You’ve seen all "+order.length+" words.";
-    el.querySelector("button").addEventListener("click",function(){
+    var eb=el.querySelectorAll("button");
+    eb[0].addEventListener("click",function(){
       shuffle();
       for(var c in cards){cards[c].remove()}
       cards={};i=0;render(true);
     });
+    eb[1].addEventListener("click",showStart);
   }
   return el;
 }
 function render(instant){
+  if(!order.length)return;
   var lo=i-2,hi=i+3,k,el;
   for(k in cards){if(+k<lo||+k>hi){cards[k].remove();delete cards[k]}}
   for(k=Math.max(0,lo);k<=Math.min(order.length,hi);k++){
@@ -1253,6 +2004,7 @@ function closeTop(){
   else{menu.hidden=true;$("menuBtn").setAttribute("aria-expanded","false");$("menuBtn").focus()}
 }
 document.addEventListener("keydown",function(e){
+  if(!start.hidden)return;
   if(!menu.hidden||!page.hidden){if(e.key==="Escape")closeTop();return}
   if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();go(i-1)}
   else if(e.key==="ArrowDown"||e.key==="ArrowRight"||e.key===" "){if(e.target.tagName!=="BUTTON"){e.preventDefault();go(i+1)}}
@@ -1260,11 +2012,39 @@ document.addEventListener("keydown",function(e){
 $("menuBtn").addEventListener("click",function(){menu.hidden=false;$("menuBtn").setAttribute("aria-expanded","true");$("menuClose").focus()});
 $("menuClose").addEventListener("click",closeTop);
 $("pageBack").addEventListener("click",closeTop);
-Array.prototype.forEach.call(document.querySelectorAll(".list button"),function(b){
+Array.prototype.forEach.call(document.querySelectorAll(".list button[data-page]"),function(b){
   b.addEventListener("click",function(){$("pageTitle").textContent=b.getAttribute("data-page");page.hidden=false;$("pageBack").focus()});
 });
 window.addEventListener("resize",function(){layout();render(true)});
-shuffle();layout();render(true);
+
+/* level screen */
+var KEY="norsk-flash-level";
+function lastLevel(){try{return localStorage.getItem(KEY)}catch(e){return null}}
+function showStart(){
+  menu.hidden=true;page.hidden=true;$("menuBtn").setAttribute("aria-expanded","false");
+  var last=lastLevel();
+  Array.prototype.forEach.call(document.querySelectorAll(".lv"),function(b){
+    var k=b.getAttribute("data-level");
+    b.querySelector(".lvn").textContent=LEVELS[k].length+" words";
+    b.classList.toggle("last",k===last);
+  });
+  start.classList.remove("out");start.hidden=false;
+}
+function chooseLevel(k){
+  level=k;
+  try{localStorage.setItem(KEY,k)}catch(e){}
+  shuffle();
+  for(var c in cards){cards[c].remove()}
+  cards={};i=0;
+  render(true);
+  start.classList.add("out");
+  setTimeout(function(){if(start.classList.contains("out")){start.hidden=true;start.classList.remove("out")}},280);
+}
+Array.prototype.forEach.call(document.querySelectorAll(".lv"),function(b){
+  b.addEventListener("click",function(){chooseLevel(b.getAttribute("data-level"))});
+});
+$("changeLevel").addEventListener("click",showStart);
+layout();showStart();
 })();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
