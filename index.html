@@ -80,9 +80,7 @@ transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;b
 .lv.last .lvlast{visibility:visible}
 .lv.last{border-color:var(--green)}
 .stamp{position:absolute;top:58px;right:28px;padding:6px 14px;border:3px solid var(--green);border-radius:12px;color:var(--green);font-size:20px;font-weight:800;transform:rotate(11deg);opacity:0;pointer-events:none;background:var(--card)}
-#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:7;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 18px;border-radius:999px;background:var(--ink);color:var(--card);font-size:15px;font-weight:600;box-shadow:0 10px 30px -8px var(--sh1);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
-#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-#toast button{border:1.5px solid currentColor;border-radius:999px;padding:7px 14px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
 .howto{list-style:none;margin:0;padding:calc(84px + env(safe-area-inset-top,0px)) 24px 24px}
 .howto li{display:flex;flex-direction:column;gap:2px;padding:16px 4px;border-bottom:1px solid var(--line)}
 .howto b{font-size:18px}
@@ -110,7 +108,7 @@ transition:transform .6s cubic-bezier(.16,.8,.24,1),box-shadow .4s,opacity .4s;b
 <header class="top"><button id="pageBack" class="ib" aria-label="Back to menu"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2 id="pageTitle"></h2><span></span></header>
 <div class="blank" id="pageBody"></div>
 </div>
-<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
 <div id="start" class="start" role="dialog" aria-labelledby="startTitle">
 <img class="startlogo" src="logo.png" alt="Norsk flash" width="117" height="116">
 <h1 id="startTitle">Choose your level</h1>
@@ -2179,12 +2177,12 @@ i grunnen|actually, basically
 function $(id){return document.getElementById(id)}
 var stage=$("stage"),area=$("area"),deck=$("deck"),menu=$("menu"),page=$("page"),start=$("start");
 var level=null,order=[],cards={},i=0,CW=300,CH=420,VH=window.innerHeight,VW=window.innerWidth;
-var MKEY="norsk-flash-mastered",M={},undo=null,toastTimer=null;
+var MKEY="norsk-flash-mastered",M={};
 try{var raw=localStorage.getItem(MKEY);if(raw){JSON.parse(raw).forEach(function(w){M[w]=1})}}catch(e){}
 function saveM(){try{localStorage.setItem(MKEY,JSON.stringify(Object.keys(M)))}catch(e){}}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 function leftIn(k){return LEVELS[k].filter(function(w){return !M[w.no]}).length}
-var PAGES={"How to use":'<ul class="howto"><li><b>Swipe up</b><span>Show the next card.</span></li><li><b>Swipe down</b><span>Bring back the previous card.</span></li><li><b>Swipe left</b><span>Mark the word as mastered. It will not be shown again.</span></li><li><b>Undo</b><span>Tap Undo right after a swipe left if it was a mistake.</span></li><li><b>Reset</b><span>Use Reset mastered words in the menu to see them again.</span></li></ul>'};
+var PAGES={"How to use":'<ul class="howto"><li><b>Swipe up</b><span>Show the next card.</span></li><li><b>Swipe down</b><span>Bring back the previous card.</span></li><li><b>Swipe left</b><span>Mark the word as mastered. It will not be shown again.</span></li><li><b>Reset</b><span>Use Reset mastered words in the menu to bring mastered words back.</span></li></ul>'};
 var ST=[
   {x:0,y:0,r:0,s:1,o:1},
   {x:5,y:15,r:-2.4,s:.962,o:1},
@@ -2276,6 +2274,7 @@ function layout(){
   deck.style.width=CW+"px";deck.style.height=CH+"px";
   deck.style.marginLeft=(-CW/2)+"px";deck.style.marginTop=(-CH/2-12)+"px";
   deck.style.setProperty("--cw",CW+"px");
+  if(cv)sizeCanvas();
 }
 
 /* drag and toss */
@@ -2351,20 +2350,43 @@ stage.addEventListener("wheel",function(e){
 },{passive:false});
 
 /* mastered */
-function showToast(msg,undoable){
-  $("toastMsg").textContent=msg;
-  $("toastUndo").hidden=!undoable;
-  $("toast").classList.add("on");
-  clearTimeout(toastTimer);
-  toastTimer=setTimeout(hideToast,4500);
+var cv=$("confetti"),cx=cv.getContext("2d"),parts=[],raf=0,lastT=0;
+var COLORS=["#e63950","#2f6fd0","#f2b705","#2bb596","#ff8a3d","#9b6bff"];
+var reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sizeCanvas(){
+  var d=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(VW*d);cv.height=Math.round(VH*d);
+  cx.setTransform(d,0,0,d,0,0);
 }
-function hideToast(){clearTimeout(toastTimer);$("toast").classList.remove("on");undo=null}
+function burst(){
+  if(reduceMotion)return;
+  var r=deck.getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2;
+  parts.forEach(function(p){p.life=Math.min(p.life,.12)});
+  for(var n=0;n<46;n++){
+    var a=Math.random()*Math.PI*2,sp=260+Math.random()*420;
+    parts.push({x:ox,y:oy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-260,rot:Math.random()*6.28,vr:(Math.random()-.5)*14,w:6+Math.random()*6,h:3+Math.random()*4,c:COLORS[n%COLORS.length],life:.65+Math.random()*.3});
+  }
+  if(parts.length>160)parts.splice(0,parts.length-160);
+  if(!raf){lastT=performance.now();raf=requestAnimationFrame(tick)}
+}
+function tick(t){
+  var dt=Math.min(.05,(t-lastT)/1000);lastT=t;
+  cx.clearRect(0,0,VW,VH);
+  for(var k=parts.length-1;k>=0;k--){
+    var p=parts[k];p.life-=dt;
+    if(p.life<=0){parts.splice(k,1);continue}
+    p.vx*=.985;p.vy=p.vy*.985+900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+    cx.globalAlpha=Math.min(1,p.life/.25);
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore();
+  }
+  cx.globalAlpha=1;
+  if(parts.length){raf=requestAnimationFrame(tick)}else{raf=0;cx.clearRect(0,0,VW,VH)}
+}
 function resetLevel(){LEVELS[level].forEach(function(w){delete M[w.no]});saveM()}
 function dismiss(dxx,dyy){
   var el=cards[i];if(!el||i>=order.length)return;
   var oldLen=order.length,word=order[i],idx=i;
   M[word.no]=1;saveM();
-  undo={word:word,idx:idx};
   order.splice(i,1);
   var nc={},k,c;
   for(k in cards){
@@ -2384,19 +2406,8 @@ function dismiss(dxx,dyy){
   if(el._stamp)el._stamp.style.opacity=1;
   setTimeout(function(){el.remove()},650);
   render();
-  showToast("Marked as mastered",true);
+  burst();
 }
-$("toastUndo").addEventListener("click",function(){
-  if(!undo)return;
-  var u=undo;
-  delete M[u.word.no];saveM();
-  order.splice(Math.min(u.idx,order.length),0,u.word);
-  for(var c in cards){cards[c].remove()}
-  cards={};i=Math.min(u.idx,order.length-1);
-  hideToast();
-  render(true);
-});
-
 /* menu */
 function closeTop(){
   if(!page.hidden){page.hidden=true;$("pageBack").blur()}
@@ -2421,7 +2432,7 @@ window.addEventListener("resize",function(){layout();render(true)});
 var KEY="norsk-flash-level";
 function lastLevel(){try{return localStorage.getItem(KEY)}catch(e){return null}}
 function showStart(){
-  menu.hidden=true;page.hidden=true;$("menuBtn").setAttribute("aria-expanded","false");hideToast();
+  menu.hidden=true;page.hidden=true;$("menuBtn").setAttribute("aria-expanded","false");
   var last=lastLevel();
   Array.prototype.forEach.call(document.querySelectorAll(".lv"),function(b){
     var k=b.getAttribute("data-level");
@@ -2432,7 +2443,7 @@ function showStart(){
   start.classList.remove("out");start.hidden=false;
 }
 function chooseLevel(k){
-  level=k;hideToast();
+  level=k;
   try{localStorage.setItem(KEY,k)}catch(e){}
   shuffle();
   for(var c in cards){cards[c].remove()}
@@ -2450,7 +2461,7 @@ function disarm(){clearTimeout(rTimer);rArmed=false;$("resetM").querySelector("s
 $("resetM").addEventListener("click",function(){
   if(!rArmed){rArmed=true;$("resetM").querySelector("span").textContent="Tap again to reset this level";rTimer=setTimeout(disarm,3500);return}
   disarm();
-  resetLevel();hideToast();shuffle();
+  resetLevel();shuffle();
   for(var c in cards){cards[c].remove()}
   cards={};i=0;
   menu.hidden=true;$("menuBtn").setAttribute("aria-expanded","false");
