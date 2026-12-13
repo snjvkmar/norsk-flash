@@ -2394,15 +2394,25 @@ function pickVoice(){
   VOICE=best;return best;
 }
 function spoken(w){return w.no.replace(/…/g,",").replace(/\s+/g," ").replace(/\s+,/g,",").trim()}
-function stopSpeech(){if(canSpeak){try{speechSynthesis.cancel()}catch(e){}}}
+function stopSpeech(){
+  clearTimeout(speakTimer);
+  if(canSpeak){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}}
+}
+var speakTimer=0,curUtt=null;
 function announce(){
   if(!canSpeak||!voiceOn)return;
   stopSpeech();
   if(i>=order.length)return;
   var v=VOICE||pickVoice();if(!v)return;
-  var u=new SpeechSynthesisUtterance(spoken(order[i]));
-  u.voice=v;u.lang=v.lang;u.rate=.9;u.pitch=1;
-  try{speechSynthesis.speak(u)}catch(e){}
+  var text=spoken(order[i]);
+  /* iOS drops speech started in the same tick as cancel(), so wait a moment */
+  speakTimer=setTimeout(function(){
+    var u=new SpeechSynthesisUtterance(text);
+    u.voice=v;u.lang=v.lang;u.rate=.9;u.pitch=1;u.volume=1;
+    u.onerror=function(e){if(e&&e.error&&e.error!=="canceled"&&e.error!=="interrupted")showVoiceHint("Couldn't play audio. Check the silent switch and volume, then try again.")};
+    curUtt=u; /* keep a reference so it is not garbage-collected mid-speech */
+    try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}
+  },speechSynthesis.speaking||speechSynthesis.pending?90:0);
 }
 function showVoiceHint(msg){
   var h=$("voiceHint");h.textContent=msg;h.classList.add("on");
@@ -2420,6 +2430,7 @@ vbtn.addEventListener("click",function(){
   if(voiceOn){setVoice(false);return}
   if(!pickVoice()){showVoiceHint("No Norwegian voice found on this device. On iPhone, add one under Settings, Accessibility, Spoken Content, Voices.");return}
   setVoice(true);announce();
+  showVoiceHint("Speaker on: "+VOICE.name+". No sound? Turn off the silent switch and raise the volume.");
 });
 
 /* mastered */
